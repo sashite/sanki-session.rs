@@ -145,7 +145,7 @@ verdict; `Verdict::scores(params)` gives the two `result` tags to carry.
 
 ```toml
 [dependencies]
-sashite-sanki-session = "0.14"
+sashite-sanki-session = "0.16"
 ```
 
 ```rust

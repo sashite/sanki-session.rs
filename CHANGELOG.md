@@ -6,6 +6,8 @@ crate adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+To be released as **0.16.0**, on `sashite-sanki-engine` 0.13.0.
+
 The session kernel of **`sashite.sanki.kernel/2`** (*Kernel — Sanki*, Part II,
 over the position kernel `sashite-sanki-engine` implements since its own
 steps 1 to 6). **No line of the replay changes**: Part II of the kernel is
@@ -15,13 +17,14 @@ tests, and the engine this crate is built on.
 
 ### Changed
 
-- **Built on the engine of `kernel/2`.** The dependency is the engine's
-  working tree (`path = "../sashite-sanki-engine.rs"`), that engine being
-  unreleased; it names a version when the engine has one, and until then
-  this crate cannot be published — by construction, `cargo publish` refusing
-  a path without a version — and `cargo deny check bans` reports the path as
-  a wildcard dependency (`wildcards = "deny"`). The engine's types are part
-  of this crate's public API, so the release that follows is a breaking one.
+- **Built on the engine of `kernel/2`**: `sashite-sanki-engine` `^0.13`
+  (was `^0.11`), by version **and** by path
+  (`path = "../sashite-sanki-engine.rs"`) while that engine is unreleased.
+  The version is one `0.12.1`, the published engine of `kernel/1`, does not
+  satisfy: this crate cannot be published before the engine of `kernel/2`
+  is — `cargo publish` finds no `0.13` on the registry — and cannot be
+  published on the wrong engine. The engine's types are part of this crate's
+  public API, so the release is a breaking one.
 - **`scenarios.json` is version 11** (57 vectors), byte-identical to the
   shared corpus (`web-specs.md/nostr/conformance/`). The twelve vectors that
   stood on the ōgi and the xiongqi of `kernel/1` are written again on the

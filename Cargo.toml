@@ -1,6 +1,6 @@
 [package]
 name = "sashite-sanki-session"
-version = "0.15.0"
+version = "0.16.0"
 edition = "2021"
 rust-version = "1.81"
 license = "Apache-2.0"
@@ -12,7 +12,7 @@ keywords = ["chess", "ogi", "xiongqi", "board-game", "session"]
 categories = ["games", "game-development"]
 
 [dependencies]
-sashite-sanki-engine = { path = "../sashite-sanki-engine.rs" }
+sashite-sanki-engine = { version = "0.13", path = "../sashite-sanki-engine.rs" }
 
 [dev-dependencies]
 serde = { version = "1", features = ["derive"] }
