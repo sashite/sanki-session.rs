@@ -4,13 +4,10 @@ All notable changes to this crate are documented in this file. The format is
 based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this
 crate adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
-
-To be released as **0.16.0**, on `sashite-sanki-engine` 0.13.0.
+## [0.16.0] — 2026-12-14
 
 The session kernel of **`sashite.sanki.kernel/2`** (*Kernel — Sanki*, Part II,
-over the position kernel `sashite-sanki-engine` implements since its own
-steps 1 to 6). **No line of the replay changes**: Part II of the kernel is
+over the position kernel `sashite-sanki-engine` 0.13 implements). **No line of the replay changes**: Part II of the kernel is
 that of `kernel/1`, and this crate reads no rule of an army — it asks the
 engine. What changes is everything that showed an army: the corpus, the
 tests, and the engine this crate is built on.
@@ -18,13 +15,10 @@ tests, and the engine this crate is built on.
 ### Changed
 
 - **Built on the engine of `kernel/2`**: `sashite-sanki-engine` `^0.13`
-  (was `^0.11`), by version **and** by path
-  (`path = "../sashite-sanki-engine.rs"`) while that engine is unreleased.
-  The version is one `0.12.1`, the published engine of `kernel/1`, does not
-  satisfy: this crate cannot be published before the engine of `kernel/2`
-  is — `cargo publish` finds no `0.13` on the registry — and cannot be
-  published on the wrong engine. The engine's types are part of this crate's
-  public API, so the release is a breaking one.
+  (was `^0.11`), a version that `0.12.1`, the published engine of
+  `kernel/1`, does not satisfy — this crate cannot be built on the wrong
+  engine. The engine's types are part of this crate's public API, so the
+  release is a breaking one.
 - **`scenarios.json` is version 11** (57 vectors), byte-identical to the
   shared corpus (`web-specs.md/nostr/conformance/`). The twelve vectors that
   stood on the ōgi and the xiongqi of `kernel/1` are written again on the
@@ -55,6 +49,16 @@ tests, and the engine this crate is built on.
   from their initial positions, the inert tray, castling as chess's alone and
   the face that forbids it, the Cannon that changes camp twice, uchifuzume,
   the sideways en passant.
+
+- `Cargo.lock`: the engine comes from the registry (0.13.0), and
+  `serde_json` 1.0.151 → 1.0.157 with `serde`, `serde_core` and
+  `serde_derive` 1.0.229 → 1.0.230 — the engine's dependencies, and this
+  crate's own for its tests. `cargo deny check`, which this repository's CI
+  runs, refused the former for three RustSec advisories (RUSTSEC-2026-0649,
+  -0650 and -0659) and reported the latter as yanked.
+- README: the usage snippet lists `sashite-sanki-engine` beside this crate.
+  The example names the engine's types, which this crate does not
+  re-export.
 
 ### Added
 

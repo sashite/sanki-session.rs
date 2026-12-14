@@ -12,7 +12,7 @@ keywords = ["chess", "ogi", "xiongqi", "board-game", "session"]
 categories = ["games", "game-development"]
 
 [dependencies]
-sashite-sanki-engine = { version = "0.13", path = "../sashite-sanki-engine.rs" }
+sashite-sanki-engine = "0.13"
 
 [dev-dependencies]
 serde = { version = "1", features = ["derive"] }
