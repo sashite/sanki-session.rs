@@ -11,23 +11,25 @@
 //! - `scenarios.json` — full sessions, driven through [`natural_state`] and
 //!   [`verdict_at`]: a founding position, plies with their canonical timings
 //!   (and, since v9, their `draw` flags), and a cutoff. The asserted **selected
-//!   chain** is the consensus property — the TypeScript client replays the same
-//!   `scenarios.json` and must select the same chain, so the kernel cannot
-//!   finalise a chain the client would not. Since v4 (ADR-0010) each vector also
-//!   pins the **termination**: the replay must end `Terminal` with the expected
-//!   status on the chain's last ply (the background draws — insufficiency,
-//!   repetition, the move limit — truncate it), or still be `Ongoing` when
-//!   `expectedTermination` is null. Since v9 a vector may also carry an
-//!   `invoker` and an `expectedVerdict` (`{ status, result: { first, second } }`):
-//!   the **post-chain resolution** — draw acceptance, abandonment timeout,
-//!   residual resignation, in that order — is then pinned too, so the two
-//!   implementations cannot drift on the verdict either. The cap `K` is the
-//!   rule system's (8), never a vector's: the vectors that exercise it do so
-//!   with enough candidates (v10).
+//!   chain** is the consensus property — the reference module built from this
+//!   crate replays the same `scenarios.json` through its ABI (ADR-0034), and
+//!   every consumer of a session asks that module. Since v4 (ADR-0010) each
+//!   vector also pins the **termination**: the replay must end `Terminal` with
+//!   the expected status on the chain's last ply (the background draws —
+//!   insufficiency, repetition, the move limit — truncate it), or still be
+//!   `Ongoing` when `expectedTermination` is null. Since v9 a vector may also
+//!   carry an `invoker` and an `expectedVerdict` (`{ status, result: { first,
+//!   second } }`): the **post-chain resolution** — draw acceptance, abandonment
+//!   timeout, residual resignation, in that order — is then pinned too. The
+//!   cap `K` is the rule system's (8), never a vector's: the vectors that
+//!   exercise it do so with enough candidates (v10). Since v11 the vectors
+//!   that play ōgi or xiongqi do so on the armies of `sashite.sanki.kernel/2`.
 //!
-//! The TypeScript client runs both files. Both corpora are vendored with the
-//! crate (`cargo package` ships them), so a missing file is a failure, not a
-//! skipped test.
+//! Both corpora are vendored with the crate (`cargo package` ships them), so a
+//! missing file is a failure, not a skipped test. Every divergence of the
+//! scenario corpus is reported, not the first alone; the version of each file
+//! is checked; and [`scenario_positions_show_the_armies_of_the_rule_system`]
+//! holds every founding position to the engine's tables.
 
 #![allow(
     clippy::unwrap_used,
@@ -50,8 +52,15 @@ use sashite_sanki_session::selection::{select_candidate, Candidate, Selection};
 use sashite_sanki_session::session::{Seats, SessionParams};
 use sashite_sanki_session::verdict::verdict_at;
 
+/// The versions of the two files this test reads: a corpus of another
+/// version is another corpus.
+const SELECTION_VERSION: u32 = 3;
+const SCENARIOS_VERSION: u32 = 11;
+
 #[derive(serde::Deserialize)]
 struct Corpus {
+    version: u32,
+    category: String,
     vectors: Vec<SelectionVector>,
 }
 
@@ -99,6 +108,8 @@ fn outcome(selection: &Selection<'_, String>) -> (&'static str, Option<String>) 
 fn selection_conformance() {
     let corpus: Corpus = serde_json::from_str(&read_corpus("selection.json"))
         .expect("conformance/selection.json: invalid JSON");
+    assert_eq!(corpus.version, SELECTION_VERSION);
+    assert_eq!(corpus.category, "selection");
     assert!(!corpus.vectors.is_empty(), "the corpus has no vectors");
 
     for vector in &corpus.vectors {
@@ -137,6 +148,8 @@ fn selection_conformance() {
 
 #[derive(serde::Deserialize)]
 struct ScenarioCorpus {
+    version: u32,
+    category: String,
     vectors: Vec<ScenarioVector>,
 }
 
@@ -258,18 +271,31 @@ fn scenario_time_control(spec: &Option<Vec<PeriodTriple>>) -> TimeControl {
 fn scenario_conformance() {
     let corpus: ScenarioCorpus = serde_json::from_str(&read_corpus("scenarios.json"))
         .expect("conformance/scenarios.json: invalid JSON");
+    assert_eq!(corpus.version, SCENARIOS_VERSION);
+    assert_eq!(corpus.category, "scenario");
     assert!(!corpus.vectors.is_empty(), "the corpus has no vectors");
 
     let session = eid_from_str("session");
     let seats = Seats::new(pk(FIRST), pk(SECOND)).expect("distinct players");
 
+    // Every divergence is reported, not the first alone: a rule system that
+    // moves under the corpus shows at once which vectors it leaves standing.
+    let mut failures: Vec<String> = Vec::new();
+
     for scenario in &corpus.vectors {
+        let position = match Position::parse(&scenario.position) {
+            Ok(position) => position,
+            Err(error) => {
+                failures.push(format!("{}: invalid FEEN ({error:?})", scenario.id));
+                continue;
+            }
+        };
         let params = SessionParams::new(
             session,
             Some(pk(TIMESTAMPER)),
             seats,
             scenario_time_control(&scenario.time_control),
-            Position::parse(&scenario.position).expect("valid FEEN"),
+            position,
             Timestamp::from_unix(scenario.t0),
         )
         .expect("first to move");
@@ -322,11 +348,13 @@ fn scenario_conformance() {
             .map(|selected| str_from_eid(&selected.ply.id))
             .collect();
 
-        assert_eq!(
-            chain, scenario.expected_chain,
-            "scenario {}: selected chain mismatch",
-            scenario.id
-        );
+        if chain != scenario.expected_chain {
+            failures.push(format!(
+                "{}: selected chain mismatch\n  expected {:?}\n  selected {chain:?}",
+                scenario.id, scenario.expected_chain
+            ));
+            continue;
+        }
 
         // The replay's conclusion must match the pinned termination: a terminal
         // verdict with the expected status, or a still-ongoing end position.
@@ -339,11 +367,13 @@ fn scenario_conformance() {
             .expected_termination
             .as_ref()
             .map(|termination| termination.status.clone());
-        assert_eq!(
-            actual_termination, expected_termination,
-            "scenario {}: termination mismatch",
-            scenario.id
-        );
+        if actual_termination != expected_termination {
+            failures.push(format!(
+                "{}: termination {actual_termination:?}, expected {expected_termination:?}",
+                scenario.id
+            ));
+            continue;
+        }
 
         // v9: the post-chain resolution, pinned by an invoker and a verdict.
         match (&scenario.invoker, &scenario.expected_verdict) {
@@ -362,18 +392,22 @@ fn scenario_conformance() {
                     Timestamp::from_unix(scenario.cutoff),
                 )
                 .unwrap_or_else(|_| panic!("scenario {}: inconsistent replay", scenario.id));
-                assert_eq!(
+                let actual = (
                     result.status().to_string(),
-                    expected.status,
-                    "scenario {}: verdict status mismatch",
-                    scenario.id
+                    result.score(Side::First),
+                    result.score(Side::Second),
                 );
-                assert_eq!(
-                    (result.score(Side::First), result.score(Side::Second)),
-                    (expected.result.first, expected.result.second),
-                    "scenario {}: verdict scores mismatch",
-                    scenario.id
+                let pinned = (
+                    expected.status.clone(),
+                    expected.result.first,
+                    expected.result.second,
                 );
+                if actual != pinned {
+                    failures.push(format!(
+                        "{}: verdict {actual:?}, expected {pinned:?}",
+                        scenario.id
+                    ));
+                }
             }
             _ => panic!(
                 "scenario {}: `invoker` and `expectedVerdict` come together",
@@ -381,4 +415,74 @@ fn scenario_conformance() {
             ),
         }
     }
+
+    assert!(
+        failures.is_empty(),
+        "{} scenario divergence(s):\n{}",
+        failures.len(),
+        failures.join("\n")
+    );
+}
+
+/// Every founding position of the scenario corpus shows the armies of the
+/// rule system this crate is built on: each token, on the board and in hand,
+/// is one the engine's tables list for the pairing — the whole token, its
+/// markers read with it (`Kind::of_piece`) — and each side has its royal.
+///
+/// [`Position::parse`] reads a FEEN, not an army: a position of another rule
+/// system parses, and a vector standing on one fails — or passes — for
+/// reasons that have nothing to do with what it pins. This is what says so
+/// first.
+#[test]
+fn scenario_positions_show_the_armies_of_the_rule_system() {
+    use sashite_sanki_engine::domain::square::Square;
+    use sashite_sanki_engine::movement::kind::Kind;
+
+    let corpus: ScenarioCorpus = serde_json::from_str(&read_corpus("scenarios.json"))
+        .expect("conformance/scenarios.json: invalid JSON");
+    let mut failures: Vec<String> = Vec::new();
+    for scenario in &corpus.vectors {
+        let Ok(position) = Position::parse(&scenario.position) else {
+            continue; // reported by `scenario_conformance`
+        };
+        let variants = position.variants();
+        let on_board: Vec<_> = Square::all()
+            .filter_map(|square| position.piece_at(square))
+            .collect();
+        let in_hand = [Side::First, Side::Second]
+            .into_iter()
+            .flat_map(|side| position.hand(side).map(|(piece, _)| piece));
+        let mut royals = [0_usize; 2];
+        for piece in &on_board {
+            if piece.is_royal() {
+                royals[usize::from(piece.side() == Side::Second)] += 1;
+            }
+        }
+        let mut strangers: Vec<String> = on_board
+            .iter()
+            .copied()
+            .chain(in_hand)
+            .filter(|piece| Kind::of_piece(*piece, variants).is_none())
+            .map(|piece| piece.to_string())
+            .collect();
+        strangers.sort();
+        strangers.dedup();
+        if !strangers.is_empty() {
+            failures.push(format!(
+                "{}: no piece of the pairing: {} — in {}",
+                scenario.id,
+                strangers.join(" "),
+                scenario.position
+            ));
+        }
+        if royals != [1, 1] {
+            failures.push(format!("{}: {royals:?} royals", scenario.id));
+        }
+    }
+    assert!(
+        failures.is_empty(),
+        "{} founding position(s) of another rule system:\n{}",
+        failures.len(),
+        failures.join("\n")
+    );
 }

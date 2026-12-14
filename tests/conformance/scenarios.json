@@ -1,5 +1,5 @@
 {
-	"version": 10,
+	"version": 11,
 	"category": "scenario",
 	"vectors": [
 		{
@@ -3151,8 +3151,8 @@
 		},
 		{
 			"id": "scenario.ogi-tokin-move-does-not-reset-the-counter",
-			"note": "first opens by stepping its Tokin (the promoted Fu — NOT a foot soldier, so no reset) and the limit still lands exactly on the 100th half-move",
-			"position": "7k^/8/8/8/8/R7/8/3T3K^ / J/j",
+			"note": "first opens by stepping its Tokin (the promoted Fu, +F — NOT a foot soldier, so no reset) and the limit still lands exactly on the 100th half-move",
+			"position": "7k^/8/8/8/8/R7/8/3+F3K^ / J/j",
 			"t0": 0,
 			"cutoff": 10000,
 			"plies": [
@@ -8938,8 +8938,8 @@
 		},
 		{
 			"id": "scenario.cross-variant-checkmate-with-an-inert-tray",
-			"note": "the last five half-moves of a real chess(first)-versus-ogi(second) game played out from the standard mixed start. A chess or xiongqi capturer keeps each captured token's ORIGINAL case, so first's Rook fills first's hand with an inert, second-cased tray that NEITHER side may drop; Rc7xc8 then mates a second player whose own hand is empty. An implementation reading droppability from the union of both hands sees a phantom reserve for second and answers ongoing instead of checkmate",
-			"position": "-rnb1k^b1-r/1+f+f+f+f+f1+f/4i3/P5f1/4n3/N6P/+P1+P+P+P+P+P1/1RBQK^BN-R f/ W/j",
+			"note": "the last five half-moves of a chess(first)-versus-ogi(second) game played out from the standard mixed start (1.c2-c3 Sf8-f7 before them): 2.Qd1-b3 b6-b5 3.Qb3xe6+ +Gd8-e7 4.Qe6xc8#. A chess or xiongqi capturer keeps each captured token's ORIGINAL case, so first's Queen fills first's hand with an inert, second-cased tray that NEITHER side may drop — a Fu, then a Silver with mate along the rank, d8 empty between the Queen and the King; second's own hand is empty. An implementation reading droppability from the union of both hands sees a phantom reserve for second — a drop on d8 — and answers ongoing instead of checkmate",
+			"position": "lns+gk^1nl/1r3sb1/ffffffff/8/8/2P5/+P+P1+P+P+P+P+P/-RNBQK^BN-R / W/j",
 			"t0": 0,
 			"cutoff": 1000,
 			"plies": [
@@ -8947,35 +8947,35 @@
 					"id": "m1",
 					"seat": "first",
 					"step": 1,
-					"move": ["b1", "b7", null],
+					"move": ["d1", "b3", null],
 					"timedAt": 100
 				},
 				{
 					"id": "m2",
 					"seat": "second",
 					"step": 1,
-					"move": ["e6", "d4", null],
+					"move": ["b6", "b5", null],
 					"timedAt": 200
 				},
 				{
 					"id": "m3",
 					"seat": "first",
 					"step": 2,
-					"move": ["b7", "c7", null],
+					"move": ["b3", "e6", null],
 					"timedAt": 300
 				},
 				{
 					"id": "m4",
 					"seat": "second",
 					"step": 2,
-					"move": ["d4", "c3", null],
+					"move": ["d8", "e7", null],
 					"timedAt": 400
 				},
 				{
 					"id": "m5",
 					"seat": "first",
 					"step": 3,
-					"move": ["c7", "c8", null],
+					"move": ["e6", "c8", null],
 					"timedAt": 500
 				}
 			],
@@ -8986,8 +8986,8 @@
 		},
 		{
 			"id": "scenario.cross-variant-inert-tray-mate-as-a-premove",
-			"note": "the same inert-tray mate, reached through the ANTERIOR window: first queued the mating Rc7xc8 @350 before second's reply @400, so it is a premove for its slot and the latest-legal-premove rule binds it. The chain still terminates on the mate — the forgiving-premove rule and a cross-variant rule-system ending compose",
-			"position": "-rnb1k^b1-r/1+f+f+f+f+f1+f/4i3/P5f1/4n3/N6P/+P1+P+P+P+P+P1/1RBQK^BN-R f/ W/j",
+			"note": "the same inert-tray mate, reached through the ANTERIOR window: first queued the mating Qe6xc8 @350 before second's reply @400, so it is a premove for its slot and the latest-legal-premove rule binds it. The chain still terminates on the mate — the forgiving-premove rule and a cross-variant rule-system ending compose",
+			"position": "lns+gk^1nl/1r3sb1/ffffffff/8/8/2P5/+P+P1+P+P+P+P+P/-RNBQK^BN-R / W/j",
 			"t0": 0,
 			"cutoff": 1000,
 			"plies": [
@@ -8995,35 +8995,35 @@
 					"id": "m1",
 					"seat": "first",
 					"step": 1,
-					"move": ["b1", "b7", null],
+					"move": ["d1", "b3", null],
 					"timedAt": 100
 				},
 				{
 					"id": "m2",
 					"seat": "second",
 					"step": 1,
-					"move": ["e6", "d4", null],
+					"move": ["b6", "b5", null],
 					"timedAt": 200
 				},
 				{
 					"id": "m3",
 					"seat": "first",
 					"step": 2,
-					"move": ["b7", "c7", null],
+					"move": ["b3", "e6", null],
 					"timedAt": 300
 				},
 				{
 					"id": "pre",
 					"seat": "first",
 					"step": 3,
-					"move": ["c7", "c8", null],
+					"move": ["e6", "c8", null],
 					"timedAt": 350
 				},
 				{
 					"id": "m4",
 					"seat": "second",
 					"step": 2,
-					"move": ["d4", "c3", null],
+					"move": ["d8", "e7", null],
 					"timedAt": 400
 				}
 			],
@@ -9034,8 +9034,8 @@
 		},
 		{
 			"id": "scenario.cross-variant-checkmate-by-the-ogi-side",
-			"note": "chess (first) versus ogi (second) from the standard mixed start: 1.g2-g4 e7-e5 2.f2-f3 Id8-h4#, the ogi Princess mating the chess King down the opened diagonal. The mating side has captured nothing, so both hands are empty and the mate rests on the board alone",
-			"position": "-rnbik^bn-r/+f+f+f+f+f+f+f+f/8/8/8/8/+P+P+P+P+P+P+P+P/-RNBQK^BN-R / W/j",
+			"note": "chess (first) versus ogi (second) from the standard mixed start: 1.f2-f3 f6-f5 2.g2-g4 +Gd8-h4#, the ogi Free Gold — promoted from the start in a mixed pairing — mating the chess King down the opened diagonal. The mating side has captured nothing, so both hands are empty and the mate rests on the board alone",
+			"position": "lns+gk^snl/1r4b1/ffffffff/8/8/8/+P+P+P+P+P+P+P+P/-RNBQK^BN-R / W/j",
 			"t0": 0,
 			"cutoff": 1000,
 			"plies": [
@@ -9043,21 +9043,21 @@
 					"id": "m1",
 					"seat": "first",
 					"step": 1,
-					"move": ["g2", "g4", null],
+					"move": ["f2", "f3", null],
 					"timedAt": 100
 				},
 				{
 					"id": "m2",
 					"seat": "second",
 					"step": 1,
-					"move": ["e7", "e5", null],
+					"move": ["f6", "f5", null],
 					"timedAt": 200
 				},
 				{
 					"id": "m3",
 					"seat": "first",
 					"step": 2,
-					"move": ["f2", "f3", null],
+					"move": ["g2", "g4", null],
 					"timedAt": 300
 				},
 				{
@@ -9075,8 +9075,8 @@
 		},
 		{
 			"id": "scenario.cross-variant-capture-converts-into-the-ogi-hand",
-			"note": "ogi (first) versus chess (second): 1.Fd2-d4 d7-d5 2.Fd4xd5. An ogi capturer converts the captured piece to its OWN case, so the chess Pawn enters first's hand as a genuinely droppable ogi Fu — the mirror of the inert tray a chess or xiongqi capturer keeps",
-			"position": "-rnbqk^bn-r/+p+p+p+p+p+p+p+p/8/8/8/8/+F+F+F+F+F+F+F+F/-RNBIK^BN-R / J/w",
+			"note": "ogi (first) versus chess (second): 1.Fd3-d4 d7-d5 2.Fd4xd5 — a Fu takes straight ahead. An ogi capturer converts the captured piece to its OWN case, so the chess Pawn enters first's hand as a genuinely droppable ogi Fu — the mirror of the inert tray a chess or xiongqi capturer keeps",
+			"position": "-rnbqk^bn-r/+p+p+p+p+p+p+p+p/8/8/8/FFFFFFFF/1B4R1/LNS+GK^SNL / J/w",
 			"t0": 0,
 			"cutoff": 1000,
 			"plies": [
@@ -9084,7 +9084,7 @@
 					"id": "m1",
 					"seat": "first",
 					"step": 1,
-					"move": ["d2", "d4", null],
+					"move": ["d3", "d4", null],
 					"timedAt": 100
 				},
 				{
@@ -9107,8 +9107,8 @@
 		},
 		{
 			"id": "scenario.ogi-drop-against-a-chess-opponent",
-			"note": "the same line continued: 2...Qd8xd5 (the chess Queen recaptures, and a chess capturer keeps the Fu's original case, so second's tray is inert) 3.F*d3 — first drops the Fu it converted two half-moves earlier. The drop mechanic belongs to the ogi side alone, whatever the opponent's variant",
-			"position": "-rnbqk^bn-r/+p+p+p+p+p+p+p+p/8/8/8/8/+F+F+F+F+F+F+F+F/-RNBIK^BN-R / J/w",
+			"note": "the same line continued: 2...Qd8xd5 (the chess Queen recaptures, and a chess capturer keeps the Fu's original case, so second's tray is inert) 3.F*d3 — first drops the Fu it converted two half-moves earlier, on the file its own Fu has left. The drop mechanic belongs to the ogi side, whatever the opponent's variant",
+			"position": "-rnbqk^bn-r/+p+p+p+p+p+p+p+p/8/8/8/FFFFFFFF/1B4R1/LNS+GK^SNL / J/w",
 			"t0": 0,
 			"cutoff": 1000,
 			"plies": [
@@ -9116,7 +9116,7 @@
 					"id": "m1",
 					"seat": "first",
 					"step": 1,
-					"move": ["d2", "d4", null],
+					"move": ["d3", "d4", null],
 					"timedAt": 100
 				},
 				{
@@ -9153,8 +9153,8 @@
 		},
 		{
 			"id": "scenario.cross-variant-uchifuzume-drop-is-skipped",
-			"note": "ogi (first) versus chess (second): both step-1 candidates are live (at/after t0). The earlier F*h7 @100 would deliver checkmate by a Fu drop — uchifuzume, illegal whatever the mated side's variant — so it is skipped, and the informed window's next candidate, the quiet F*g2 @200, binds. An illegal Ply is skipped, never a loss",
-			"position": "7k^/8/5N2/8/8/8/8/4K^1R1 F/ J/w",
+			"note": "ogi (first) versus chess (second): both step-1 candidates are live (at/after t0). The earlier F*h7 @100 would deliver checkmate by a Fu drop — the Knight holds g8, the Free Gold g7 and the Fu itself — uchifuzume, illegal whatever the mated side's variant — so it is skipped, and the informed window's next candidate, the quiet F*g2 @200, binds. An illegal Ply is skipped, never a loss",
+			"position": "7k^/+p7/5N+G1/8/8/8/8/4K^3 F/ J/w",
 			"t0": 0,
 			"cutoff": 1000,
 			"plies": [
@@ -9178,8 +9178,8 @@
 		},
 		{
 			"id": "scenario.xiongqi-checkmate",
-			"note": "xiongqi versus xiongqi from the standard xiongqi start: 1.Ed1-c3 Ng8-f6 2.Ec3xc7#, the Empress mating the General. A xiongqi capturer keeps the captured Soldier's original case, so first's tray is inert",
-			"position": "-rnbeg^bn-r/+s+s+s+s+s+s+s+s/8/8/8/8/+S+S+S+S+S+S+S+S/-RNBEG^BN-R / C/c",
+			"note": "xiongqi versus xiongqi from the standard xiongqi start: 1.Ra1-a2 Ed8-c7 2.Ed1-a4 Ke8-d8 3.Ea4xc6#, the Empress — bishop and knight — mating the King. A xiongqi capturer keeps the captured Soldier's original case, so first's tray is inert",
+			"position": "rhbek^bhr/1c4c1/s1ssss1s/8/8/S1SSSS1S/1C4C1/RHBEK^BHR / C/c",
 			"t0": 0,
 			"cutoff": 1000,
 			"plies": [
@@ -9187,110 +9187,35 @@
 					"id": "m1",
 					"seat": "first",
 					"step": 1,
-					"move": ["d1", "c3", null],
+					"move": ["a1", "a2", null],
 					"timedAt": 100
 				},
 				{
 					"id": "m2",
 					"seat": "second",
 					"step": 1,
-					"move": ["g8", "f6", null],
+					"move": ["d8", "c7", null],
 					"timedAt": 200
 				},
 				{
 					"id": "m3",
 					"seat": "first",
 					"step": 2,
-					"move": ["c3", "c7", null],
-					"timedAt": 300
-				}
-			],
-			"expectedChain": ["m1", "m2", "m3"],
-			"expectedTermination": {
-				"status": "checkmate"
-			}
-		},
-		{
-			"id": "scenario.xiongqi-versus-ogi-checkmate",
-			"note": "xiongqi (first) versus ogi (second): 1.Ng1-h3 Id8-c6 2.Sf2-f3 Ic6xf3#, the ogi Princess mating the xiongqi General. The captured Soldier converts to second's own case (an ogi capturer), and the mate makes the new reserve moot",
-			"position": "-rnbik^bn-r/+f+f+f+f+f+f+f+f/8/8/8/8/+S+S+S+S+S+S+S+S/-RNBEG^BN-R / C/j",
-			"t0": 0,
-			"cutoff": 1000,
-			"plies": [
-				{
-					"id": "m1",
-					"seat": "first",
-					"step": 1,
-					"move": ["g1", "h3", null],
-					"timedAt": 100
-				},
-				{
-					"id": "m2",
-					"seat": "second",
-					"step": 1,
-					"move": ["d8", "c6", null],
-					"timedAt": 200
-				},
-				{
-					"id": "m3",
-					"seat": "first",
-					"step": 2,
-					"move": ["f2", "f3", null],
+					"move": ["d1", "a4", null],
 					"timedAt": 300
 				},
 				{
 					"id": "m4",
 					"seat": "second",
 					"step": 2,
-					"move": ["c6", "f3", null],
-					"timedAt": 400
-				}
-			],
-			"expectedChain": ["m1", "m2", "m3", "m4"],
-			"expectedTermination": {
-				"status": "checkmate"
-			}
-		},
-		{
-			"id": "scenario.ogi-versus-xiongqi-checkmate",
-			"note": "ogi (first) versus xiongqi (second): 1.Nb1-a3 Nb8-c6 2.Na3-b5 Nc6-b8 3.Nb5xc7#, the ogi Knight mating the xiongqi General",
-			"position": "-rnbeg^bn-r/+s+s+s+s+s+s+s+s/8/8/8/8/+F+F+F+F+F+F+F+F/-RNBIK^BN-R / J/c",
-			"t0": 0,
-			"cutoff": 1000,
-			"plies": [
-				{
-					"id": "m1",
-					"seat": "first",
-					"step": 1,
-					"move": ["b1", "a3", null],
-					"timedAt": 100
-				},
-				{
-					"id": "m2",
-					"seat": "second",
-					"step": 1,
-					"move": ["b8", "c6", null],
-					"timedAt": 200
-				},
-				{
-					"id": "m3",
-					"seat": "first",
-					"step": 2,
-					"move": ["a3", "b5", null],
-					"timedAt": 300
-				},
-				{
-					"id": "m4",
-					"seat": "second",
-					"step": 2,
-					"move": ["c6", "b8", null],
+					"move": ["e8", "d8", null],
 					"timedAt": 400
 				},
 				{
 					"id": "m5",
 					"seat": "first",
 					"step": 3,
-					"move": ["b5", "c7", null],
+					"move": ["a4", "c6", null],
 					"timedAt": 500
 				}
 			],
@@ -9300,9 +9225,92 @@
 			}
 		},
 		{
-			"id": "scenario.chess-versus-xiongqi-checkmate",
-			"note": "chess (first) versus xiongqi (second): 1.Nb1-a3 b7-b5 2.Na3xb5 f7-f6 3.Nb5xc7#, the chess Knight mating the xiongqi General; both captures leave second-cased tokens in first's inert tray",
-			"position": "-rnbeg^bn-r/+s+s+s+s+s+s+s+s/8/8/8/8/+P+P+P+P+P+P+P+P/-RNBQK^BN-R / W/c",
+			"id": "scenario.xiongqi-versus-ogi-checkmate",
+			"note": "xiongqi (first) versus ogi (second) from the standard start: the ogi Bishop takes the Soldier on c3 and promotes (a Horse, with check), and the Fu takes the Soldier on d3, in its zone, and promotes to a Tokin with mate. Each captured Soldier converts to second's own case (an ogi capturer: two Fu in hand), and the mate makes the reserve moot",
+			"position": "lns+gk^snl/1r4b1/ffffffff/8/8/S1SSSS1S/1C4C1/RHBEK^BHR / C/j",
+			"t0": 0,
+			"cutoff": 2000,
+			"plies": [
+				{
+					"id": "m1",
+					"seat": "first",
+					"step": 1,
+					"move": ["b2", "b4", null],
+					"timedAt": 100
+				},
+				{
+					"id": "m2",
+					"seat": "second",
+					"step": 1,
+					"move": ["f6", "f5", null],
+					"timedAt": 200
+				},
+				{
+					"id": "m3",
+					"seat": "first",
+					"step": 2,
+					"move": ["b4", "b5", null],
+					"timedAt": 300
+				},
+				{
+					"id": "m4",
+					"seat": "second",
+					"step": 2,
+					"move": ["d6", "d5", null],
+					"timedAt": 400
+				},
+				{
+					"id": "m5",
+					"seat": "first",
+					"step": 3,
+					"move": ["g2", "f2", null],
+					"timedAt": 500
+				},
+				{
+					"id": "m6",
+					"seat": "second",
+					"step": 3,
+					"move": ["g7", "c3", "horse"],
+					"timedAt": 600
+				},
+				{
+					"id": "m7",
+					"seat": "first",
+					"step": 4,
+					"move": ["e1", "e2", null],
+					"timedAt": 700
+				},
+				{
+					"id": "m8",
+					"seat": "second",
+					"step": 4,
+					"move": ["d5", "d4", null],
+					"timedAt": 800
+				},
+				{
+					"id": "m9",
+					"seat": "first",
+					"step": 5,
+					"move": ["b5", "b4", null],
+					"timedAt": 900
+				},
+				{
+					"id": "m10",
+					"seat": "second",
+					"step": 5,
+					"move": ["d4", "d3", "tokin"],
+					"timedAt": 1000
+				}
+			],
+			"expectedChain": ["m1", "m2", "m3", "m4", "m5", "m6", "m7", "m8", "m9", "m10"],
+			"expectedTermination": {
+				"status": "checkmate"
+			}
+		},
+		{
+			"id": "scenario.ogi-versus-xiongqi-checkmate",
+			"note": "ogi (first) versus xiongqi (second) from the standard start: the Fu takes the Cannon that came to b4 — a Prisoner (F') in the ogi hand —, the Prisoner is dropped on e7 with check, and the Bishop takes the Soldier on f6 and promotes with mate. The one pairing in which a captured piece changes camp and keeps its style",
+			"position": "rhbek^bhr/1c4c1/s1ssss1s/8/8/FFFFFFFF/1B4R1/LNS+GK^SNL / J/c",
 			"t0": 0,
 			"cutoff": 1000,
 			"plies": [
@@ -9310,35 +9318,111 @@
 					"id": "m1",
 					"seat": "first",
 					"step": 1,
-					"move": ["b1", "a3", null],
+					"move": ["c3", "c4", null],
 					"timedAt": 100
 				},
 				{
 					"id": "m2",
 					"seat": "second",
 					"step": 1,
-					"move": ["b7", "b5", null],
+					"move": ["b7", "b4", null],
 					"timedAt": 200
 				},
 				{
 					"id": "m3",
 					"seat": "first",
 					"step": 2,
-					"move": ["a3", "b5", null],
+					"move": ["f1", "f2", null],
 					"timedAt": 300
 				},
 				{
 					"id": "m4",
 					"seat": "second",
 					"step": 2,
-					"move": ["f7", "f6", null],
+					"move": ["d8", "c7", null],
 					"timedAt": 400
 				},
 				{
 					"id": "m5",
 					"seat": "first",
 					"step": 3,
-					"move": ["b5", "c7", null],
+					"move": ["b3", "b4", null],
+					"timedAt": 500
+				},
+				{
+					"id": "m6",
+					"seat": "second",
+					"step": 3,
+					"move": ["h6", "h5", null],
+					"timedAt": 600
+				},
+				{
+					"id": "m7",
+					"seat": "first",
+					"step": 4,
+					"move": [null, "e7", "prisoner"],
+					"timedAt": 700
+				},
+				{
+					"id": "m8",
+					"seat": "second",
+					"step": 4,
+					"move": ["e8", "f7", null],
+					"timedAt": 800
+				},
+				{
+					"id": "m9",
+					"seat": "first",
+					"step": 5,
+					"move": ["b2", "f6", "horse"],
+					"timedAt": 900
+				}
+			],
+			"expectedChain": ["m1", "m2", "m3", "m4", "m5", "m6", "m7", "m8", "m9"],
+			"expectedTermination": {
+				"status": "checkmate"
+			}
+		},
+		{
+			"id": "scenario.chess-versus-xiongqi-checkmate",
+			"note": "chess (first) versus xiongqi (second) from the standard start: 1.Nb1-c3 Cb7-d7 2.Nc3-e4 Cg7-e7 3.Ne4xd6#, the chess Knight mating the xiongqi King its own Cannons have walled in; the capture leaves a second-cased Soldier in first's inert tray",
+			"position": "rhbek^bhr/1c4c1/s1ssss1s/8/8/8/+P+P+P+P+P+P+P+P/-RNBQK^BN-R / W/c",
+			"t0": 0,
+			"cutoff": 1000,
+			"plies": [
+				{
+					"id": "m1",
+					"seat": "first",
+					"step": 1,
+					"move": ["b1", "c3", null],
+					"timedAt": 100
+				},
+				{
+					"id": "m2",
+					"seat": "second",
+					"step": 1,
+					"move": ["b7", "d7", null],
+					"timedAt": 200
+				},
+				{
+					"id": "m3",
+					"seat": "first",
+					"step": 2,
+					"move": ["c3", "e4", null],
+					"timedAt": 300
+				},
+				{
+					"id": "m4",
+					"seat": "second",
+					"step": 2,
+					"move": ["g7", "e7", null],
+					"timedAt": 400
+				},
+				{
+					"id": "m5",
+					"seat": "first",
+					"step": 3,
+					"move": ["e4", "d6", null],
 					"timedAt": 500
 				}
 			],
@@ -9349,8 +9433,8 @@
 		},
 		{
 			"id": "scenario.xiongqi-sideways-en-passant-against-a-chess-pawn",
-			"note": "xiongqi (first) versus chess (second): the Soldier walks a2-a4-a5-a6, crossing the river, and answers b7-b5 with a6xb6 — the SIDEWAYS en passant only a Soldier past the river has (the chess Pawn captures diagonally, the ogi Fu never captures en passant). The victim is the diminished pawn on b5, one rank beyond the skipped square",
-			"position": "-rnbqk^bn-r/+p+p+p+p+p+p+p+p/8/8/8/8/+S+S+S+S+S+S+S+S/-RNBEG^BN-R / C/w",
+			"note": "xiongqi (first) versus chess (second): the Soldier walks a3-a4-a5-a6, crossing the river on a5 (+S from that ply on), and answers b7-b5 with a6xb6 — the SIDEWAYS en passant only a Soldier past the river has (the chess Pawn captures diagonally, the ogi Fu never captures en passant). The victim is the diminished Pawn on b5, one rank beyond the skipped square",
+			"position": "-rnbqk^bn-r/+p+p+p+p+p+p+p+p/8/8/8/S1SSSS1S/1C4C1/RHBEK^BHR / C/w",
 			"t0": 0,
 			"cutoff": 1000,
 			"plies": [
@@ -9358,7 +9442,7 @@
 					"id": "m1",
 					"seat": "first",
 					"step": 1,
-					"move": ["a2", "a4", null],
+					"move": ["a3", "a4", null],
 					"timedAt": 100
 				},
 				{
@@ -9405,6 +9489,73 @@
 				}
 			],
 			"expectedChain": ["m1", "m2", "m3", "m4", "m5", "m6", "m7"],
+			"expectedTermination": null
+		},
+		{
+			"id": "scenario.ogi-xiongqi-the-cannon-changes-camp-twice",
+			"note": "ogi (first) versus xiongqi (second) from the standard start, the one pairing in which BOTH players drop: the Fu takes the Cannon on b4 (a Prisoner, F', in the ogi hand), the Prisoner is dropped on a5, the Soldier takes it (a Cannon again, in the xiongqi hand, in the xiongqi player's own case), and the Cannon is dropped on e5 with check over the Fu on e3. Each drop is hand availability read on the position the chain has reached",
+			"position": "rhbek^bhr/1c4c1/s1ssss1s/8/8/FFFFFFFF/1B4R1/LNS+GK^SNL / J/c",
+			"t0": 0,
+			"cutoff": 1000,
+			"plies": [
+				{
+					"id": "m1",
+					"seat": "first",
+					"step": 1,
+					"move": ["c3", "c4", null],
+					"timedAt": 100
+				},
+				{
+					"id": "m2",
+					"seat": "second",
+					"step": 1,
+					"move": ["b7", "b4", null],
+					"timedAt": 200
+				},
+				{
+					"id": "m3",
+					"seat": "first",
+					"step": 2,
+					"move": ["b3", "b4", null],
+					"timedAt": 300
+				},
+				{
+					"id": "m4",
+					"seat": "second",
+					"step": 2,
+					"move": ["h6", "h5", null],
+					"timedAt": 400
+				},
+				{
+					"id": "m5",
+					"seat": "first",
+					"step": 3,
+					"move": [null, "a5", "prisoner"],
+					"timedAt": 500
+				},
+				{
+					"id": "m6",
+					"seat": "second",
+					"step": 3,
+					"move": ["a6", "a5", null],
+					"timedAt": 600
+				},
+				{
+					"id": "m7",
+					"seat": "first",
+					"step": 4,
+					"move": ["h3", "h4", null],
+					"timedAt": 700
+				},
+				{
+					"id": "m8",
+					"seat": "second",
+					"step": 4,
+					"move": [null, "e5", "cannon"],
+					"timedAt": 800
+				}
+			],
+			"expectedChain": ["m1", "m2", "m3", "m4", "m5", "m6", "m7", "m8"],
 			"expectedTermination": null
 		},
 		{

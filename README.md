@@ -16,7 +16,7 @@ Until 0.12 this crate was `sashite-sanki-arbiter`: the same replay, run by a
 designated arbiter that signed the verdict. Since the suite's 2026-09-04
 revision (ADR-0033) there is no arbiter — either player concludes, and every
 consumer recomputes. The crate is the reference implementation of the session
-part of the `sashite.sanki.kernel/1` rule system.
+part of the `sashite.sanki.kernel/2` rule system.
 
 The event model is **abstract** and carries **no Nostr dependency**: the same
 kernel can be driven from any context able to supply the events — a rating
@@ -124,7 +124,8 @@ verdict; `Verdict::scores(params)` gives the two `result` tags to carry.
 - **Deterministic.** The result is a pure function of the events; identity,
   transport, and signature verification are the caller's responsibility.
 - **In lockstep with the reference module.** The vendored conformance corpus
-  (`tests/conformance/`, v10) is the shared test suite of the Sanki kernel —
+  (`tests/conformance/`: `selection.json` v3, `scenarios.json` v11) is the
+  shared test suite of the Sanki kernel —
   this crate replays it natively, and the reference WebAssembly module built
   from this crate replays it through its ABI (ADR-0034): the two cannot drift
   on which Ply is canonical, on how a chain ends, nor — the vectors carrying

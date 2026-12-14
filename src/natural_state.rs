@@ -800,10 +800,8 @@ mod tests {
             Some(pk(TIMESTAMPER)),
             Seats::new(pk(FIRST), pk(SECOND)).expect("distinct"),
             TimeControl::new(period, Vec::new()),
-            Position::parse(
-                "-rnbik^bn-r/+f+f+f+f+f+f+f+f/8/8/6P1/8/+P+P+P+P+P+P1+P/-RNBQK^BN-R / j/W",
-            )
-            .expect("valid FEEN"),
+            Position::parse("lns+gk^snl/1r4b1/ffffffff/8/6P1/8/+P+P+P+P+P+P1+P/-RNBQK^BN-R / j/W")
+                .expect("valid FEEN"),
             ts(0),
         );
         assert!(refused.is_none());
@@ -837,18 +835,22 @@ mod tests {
         //
         // The table below covers **all nine variant pairings** of the Sanki
         // suite (kind `3422` fixes the per-player variants through the initial
-        // position's styles) and every move shape only some of them have:
-        // castling in chess, ōgi and xiongqi alike (deciders' ruling
-        // 2026-07-27, `rules-of-ogi.md` / `rules-of-xiongqi.md` §Castling);
-        // the chess Pawn's diagonal en passant, the xiongqi Soldier's
-        // **sideways** en passant past the river, and the ōgi Fu's refusal of
-        // both; promotion with and without an actor ("Move Encoding — Sanki"
-        // §Actor); ōgi drops — uchifuzume included, against an ōgi King, a
-        // chess King and a xiongqi General — and the inert cross-variant tray
-        // a chess or xiongqi capturer keeps, which is droppable by neither
-        // side. Every position was reached by legal play from the published
-        // per-variant starting positions, and every expected legality below
-        // was observed from the engine before being written down.
+        // position's styles) and the move shapes only some of them have, as
+        // `sashite.sanki.kernel/2` gives them: castling, which is chess's
+        // alone — an ōgi King and a xiongqi King two squares toward a Rook
+        // are refused —, and which the face of a xiongqi King forbids; the
+        // chess Pawn's double step and diagonal en passant, the xiongqi
+        // Soldier's **sideways** en passant past its river, and the ōgi Fu's
+        // refusal of both; promotion — by an actor on the last rank in chess,
+        // optional in xiongqi, by zone in ōgi ("Move Encoding — Sanki"
+        // §Actor); ōgi drops — nifu and uchifuzume included, against an ōgi
+        // King and a chess King —, the inert tray a chess or xiongqi capturer
+        // keeps, droppable by neither side, and, between ōgi and xiongqi, the
+        // Prisoner the ōgi player drops and the Cannon the xiongqi player
+        // drops. The chess-against-chess cases are those this table has always
+        // had; every other case is a vector of the legality corpus (category A,
+        // version 4), named by its id: its position, its ply and its
+        // legality, which witnesses that are not the engine have judged.
         let oracle = |state: &SessionState, content: &str| {
             let Ok(mv) = Move::parse(content) else {
                 return false;
@@ -962,396 +964,508 @@ mod tests {
                 "W/w drop by a chess side",
             ),
             (
-                "-rnb1k^bn-r/1+f2+f+f+f+f/f1f1i3/3f4/2P1P3/N5P1/+P+P1+P1+P1+P/-R1BQK^BN-R / W/j",
+                "7k^/8/8/8/f7/8/8/R3K^3 / W/j",
                 600,
-                "[\"c4\",\"d5\",null]",
+                "[\"a1\",\"a4\",null]",
                 true,
-                "W/j chess captures an ogi Fu",
+                "W/j chess ogi chess captures a fu",
             ),
             (
-                "-rnb1k^bn-r/1+f1+f+f+f+f+f/f1f1i3/8/2P1P3/N5P1/+P+P1+P1+P1+P/-R1BQK^BN-R / j/W",
+                "4k^3/8/8/8/8/8/8/4K^3 g/ W/j",
                 600,
-                "[\"e6\",\"c4\",null]",
-                true,
-                "W/j ogi captures a chess Pawn",
+                "[null,\"d4\",\"gold\"]",
+                false,
+                "W/j chess ogi inert hand is not droppable",
             ),
             (
-                "rnb2br1/+f1ik^+f+f+f+f/8/1fff1P2/4n3/1N4P1/+P+P+P+P2B+P/-RNBQK^2+R /f W/j",
+                "r6k^/8/8/8/Q7/8/8/4K^3 / j/W",
+                600,
+                "[\"a8\",\"a4\",null]",
+                true,
+                "W/j chess ogi second seat ogi captures a queen",
+            ),
+            (
+                "4k^3/8/8/8/3f4/8/4+P3/4K^3 / W/j",
+                600,
+                "[\"e2\",\"e4\",null]",
+                true,
+                "W/j chess ogi double step beside a fu opens no window",
+            ),
+            (
+                "4k^3/8/8/8/8/8/8/4K^2+R /f j/W",
+                600,
+                "[null,\"f2\",\"fu\"]",
+                true,
+                "W/j chess ogi a dropped fu blocks the castling right",
+            ),
+            (
+                "4k^3/8/8/8/8/8/5f2/4K^2-R / W/j",
                 600,
                 "[\"e1\",\"g1\",null]",
-                true,
-                "W/j chess castles in a cross-variant session",
-            ),
-            (
-                "-rnb1k^2+r/1+f+f+f+f+fb1/5i2/f6f/3P4/P4PPP/2+P1+P3/-RN1QK^BN-R fn/2f j/W",
-                600,
-                "[\"e8\",\"g8\",null]",
-                true,
-                "W/j ogi castles in a cross-variant session",
-            ),
-            (
-                "3R4/3f+f2+f/5f2/5P-fP/Nf1k^4/3P4/+P2+P1K^2/RNB4b 7f2n2rbi/ W/j",
-                600,
-                "[\"f5\",\"g6\",null]",
-                true,
-                "W/j chess Pawn takes an ogi Fu en passant",
-            ),
-            (
-                "1nb2bnr/r+fik^+f+f+f+f/f2P4/2f2P2/8/N5P1/+P+P1+PN2+P/-R1BQK^B1-R f/f j/W",
-                600,
-                "[null,\"d3\",\"fu\"]",
-                true,
-                "W/j ogi drops against a chess opponent",
-            ),
-            (
-                "-rnb1k^b1-r/1+f+f+f+f+f1+f/4i3/P5f1/4n3/N6P/+P1+P+P+P+P+P1/1RBQK^BN-R f/ W/j",
-                600,
-                "[null,\"d4\",\"fu\"]",
                 false,
-                "W/j chess side drops its own inert tray",
+                "W/j chess ogi castling through a square a fu attacks is illegal",
             ),
             (
-                "-rnb1k^b1-r/1R+f+f+f+f1+f/4i3/P5f1/4n3/N6P/+P1+P+P+P+P+P1/2BQK^BN-R 2f/ j/W",
+                "4k^3/8/8/8/3f4/8/8/4K^3 / j/W",
                 600,
-                "[null,\"d4\",\"fu\"]",
+                "[\"d4\",\"d3\",\"tokin\"]",
+                true,
+                "W/j chess ogi second seat fu promotes entering its zone",
+            ),
+            (
+                "4k^3/8/8/3P4/8/8/8/4K^3 / W/j",
+                600,
+                "[\"d5\",\"d6\",\"tokin\"]",
                 false,
-                "W/j ogi side drops the OPPONENT's inert tray",
+                "W/j chess ogi a chess pawn names no ogi promotion",
             ),
             (
-                "1nb1ibnr/r+f1k^P+f1+f/f2P2f1/8/2f5/N5P1/+P+P1+PN2+P/-R1BQK^B1-R 2f/f W/j",
+                "Q6-k^/8/6K^1/8/8/8/8/8 /f j/W",
                 600,
-                "[\"e7\",\"f8\",\"queen\"]",
+                "[null,\"g8\",\"fu\"]",
                 true,
-                "W/j chess promotes in a cross-variant session",
+                "W/j chess ogi the drop that parries",
             ),
             (
-                "1nb1iQn1/r+fk^2+f2/f5f1/4f3/2f2Q1f/N5P1/+P+P1f3+P/-R1B1K^BN-R 2fbr/f j/W",
+                "4k^3/8/8/8/3q4/8/8/3RK^3 / J/w",
                 600,
-                "[\"d2\",\"d1\",null]",
+                "[\"d1\",\"d4\",null]",
                 true,
-                "W/j ogi promotes without an actor",
+                "J/w chess ogi ogi captures a chess piece as a fu",
             ),
             (
-                "7k^/8/5N2/8/8/8/8/4K^1R1 F/ J/j",
+                "4k^3/8/8/8/8/8/8/4K^3 F/ J/w",
+                600,
+                "[null,\"e7\",\"fu\"]",
+                true,
+                "J/w chess ogi fu dropped with check",
+            ),
+            (
+                "7k^/8/5N+G1/8/8/8/8/4K^3 F/ J/w",
                 600,
                 "[null,\"h7\",\"fu\"]",
                 false,
-                "J/j mating Fu drop (uchifuzume)",
+                "J/w chess ogi uchifuzume against a chess king",
             ),
             (
-                "7k^/8/5N2/8/8/8/8/4K^1R1 F/ J/j",
+                "4k^3/8/8/3F4/8/8/8/4K^3 / J/w",
                 600,
-                "[null,\"h6\",\"fu\"]",
+                "[\"d5\",\"d6\",\"tokin\"]",
                 true,
-                "J/j quiet Fu drop",
+                "J/w chess ogi fu promotes entering its zone",
             ),
             (
-                "7k^/8/5N2/8/8/8/8/4K^1R1 F/ J/j",
+                "r6k^/8/8/8/+B7/8/8/4K^3 / w/J",
                 600,
-                "[null,\"h8\",\"fu\"]",
-                false,
-                "J/j drop on an occupied square",
-            ),
-            (
-                "-rn2k^bn-r/1b2+f1+f+f/2ff1fN1/1f4B1/f7/FFIF2FF/2+F1+F+F1R/+R3K^B2 I/n J/j",
-                600,
-                "[\"e1\",\"c1\",null]",
+                "[\"a8\",\"a4\",null]",
                 true,
-                "J/j ogi castles",
+                "J/w chess ogi second seat chess captures a horse",
             ),
             (
-                "rnb2k^1r/1+f1+fn2+f/f1f2f2/2F3f1/FF2fN1F/1I1F2b1/3K^+F+F+F1/1RB2B1R I/n j/J",
+                "4k^3/4+p3/8/8/8/8/8/4K^3 / w/J",
                 600,
-                "[null,\"a1\",\"knight\"]",
+                "[\"e7\",\"e5\",null]",
                 true,
-                "J/j ogi drops a Knight",
+                "J/w chess ogi second seat pawn double step",
             ),
             (
-                "rnb4r/1+fF2rk^+f/f2f1f1n/i3n1fF/FF2f1n1/I2F4/4+F+F+Fb/R1BK^1B2 F/ J/j",
-                600,
-                "[\"c7\",\"c8\",null]",
-                true,
-                "J/j ogi promotes without an actor",
-            ),
-            (
-                "7k^/8/5N2/8/8/8/8/4K^1R1 F/ J/w",
-                600,
-                "[null,\"h7\",\"fu\"]",
-                false,
-                "J/w mating Fu drop against a chess King",
-            ),
-            (
-                "7k^/8/5N2/8/8/8/8/4K^1R1 F/ J/w",
-                600,
-                "[null,\"g2\",\"fu\"]",
-                true,
-                "J/w quiet Fu drop against a chess King",
-            ),
-            (
-                "1r2k^3/8/8/8/8/2n5/8/K^7 /f j/W",
-                600,
-                "[null,\"a2\",\"fu\"]",
-                false,
-                "J/w mating Fu drop by a second-side dropper",
-            ),
-            (
-                "1r2k^3/8/8/8/8/2n5/8/K^7 /f j/W",
-                600,
-                "[null,\"d4\",\"fu\"]",
-                true,
-                "J/w quiet Fu drop by a second-side dropper",
-            ),
-            (
-                "-r1bqk^bn-r/+p+p+p+p+p+p+p1/n6p/8/2F5/2I5/+F+F1+F+F+F+F+F/-RNB1K^BN-R / J/w",
-                600,
-                "[\"c3\",\"g7\",null]",
-                true,
-                "J/w ogi Princess captures a chess Pawn",
-            ),
-            (
-                "-r1bq-k^bn-r/+p+p+p+p+p+pI1/n6p/8/2F5/8/+F+F1+F+F+F+F+F/-RNB1K^BN-R F/ w/J",
-                600,
-                "[\"f8\",\"g7\",null]",
-                true,
-                "J/w chess Bishop captures an ogi Princess",
-            ),
-            (
-                "1n1k^1Bnr/1+p2+p2+p/r1p2p2/pN1p4/4q1I1/F1FF4/1+F2N1+F+F/+R3K^B1-R 3F/2F J/w",
-                600,
-                "[\"e1\",\"c1\",null]",
-                true,
-                "J/w ogi castles queenside",
-            ),
-            (
-                "-rnb1k^2+r/1+p1+p+p+p1+p/p6n/2F3q1/8/2bFF2N/+F2B1+F+F+F/-RN2K^BR1 F/2FI w/J",
+                "4k^2+r/8/8/8/8/8/8/4K^3 / w/J",
                 600,
                 "[\"e8\",\"g8\",null]",
                 true,
-                "J/w chess castles kingside",
+                "J/w chess ogi second seat chess castles",
             ),
             (
-                "r1bnqbn1/+p1+p+p+p1+p1/4k^2r/2p5/5-Fp1/F1FF4/1+F2+F2+F/-RN2K^BF-R /BFIN w/J",
+                "7k^/8/8/8/8/8/8/4K^3 F/ J/j",
                 600,
-                "[\"g4\",\"f3\",null]",
+                "[null,\"e4\",\"fu\"]",
                 true,
-                "J/w chess Pawn takes an ogi Fu en passant",
+                "J/j fu drop gi enters bare",
             ),
             (
-                "-rnbqk^bn-r/+p1+p+p+p+p+p+p/F7/1p6/8/8/1+F+F+F+F+F+F+F/-RNBIK^BN-R / J/w",
-                600,
-                "[\"a6\",\"b6\",null]",
-                false,
-                "J/w ogi Fu never takes en passant (sideways)",
-            ),
-            (
-                "-rnbqk^bn-r/+p1+p+p+p+p+p+p/F7/1p6/8/8/1+F+F+F+F+F+F+F/-RNBIK^BN-R / J/w",
-                600,
-                "[\"a6\",\"b7\",null]",
-                false,
-                "J/w ogi Fu never takes en passant (diagonally)",
-            ),
-            (
-                "-rnbqk^bn-r/+p1+p+p+p+p+p+p/F7/1p6/8/8/1+F+F+F+F+F+F+F/-RNBIK^BN-R / J/w",
-                600,
-                "[\"a6\",\"a7\",null]",
-                true,
-                "J/w ogi Fu captures straight ahead",
-            ),
-            (
-                "-rnbeg^bn-r/1+s1+s+s+s+s+s/s1s5/8/2F5/2I5/+F+F1+F+F+F+F+F/-RNB1K^BN-R / J/c",
-                600,
-                "[\"c3\",\"g7\",null]",
-                true,
-                "J/c ogi Princess captures a xiongqi Soldier",
-            ),
-            (
-                "-rnbe-g^bn-r/1+s1+s+s+sI+s/s1s5/8/2F5/8/+F+F1+F+F+F+F+F/-RNB1K^BN-R F/ c/J",
-                600,
-                "[\"f8\",\"g7\",null]",
-                true,
-                "J/c xiongqi Bear captures an ogi Princess",
-            ),
-            (
-                "rnb2rg^1/1+s1+s+s2+s/2s2ssb/s7/4FN2/2FF4/+F+F1N1+F+F+F/+R3K^BR1 2F/BI J/c",
-                600,
-                "[\"e1\",\"c1\",null]",
-                true,
-                "J/c ogi castles queenside",
-            ),
-            (
-                "-r1beg^2+r/1+s1+s+s+s1+s/n1s4n/s1F5/4F2F/1FN5/+Fb1+F1+F+F1/-R1B1K^BN-R F/I c/J",
-                600,
-                "[\"e8\",\"g8\",null]",
-                true,
-                "J/c xiongqi General castles kingside",
-            ),
-            (
-                "1rbe1rg^1/1+s1+s+s+s1+s/2s4n/s1n5/4F2F/1FN5/+Fb1+F1+F+FR/-R1B1K^BN1 F/FI J/c",
-                600,
-                "[null,\"c2\",\"fu\"]",
-                true,
-                "J/c ogi drops against a xiongqi opponent",
-            ),
-            (
-                "3T1g^2/3F4/2s1s3/rF3n1s/2s3-F1/5F1s/1I2B2R/1K^6 /11F2NBR c/J",
-                600,
-                "[\"h3\",\"g3\",null]",
-                true,
-                "J/c xiongqi Soldier takes an ogi Fu sideways en passant",
-            ),
-            (
-                "7g^/8/5N2/8/8/8/8/4K^1R1 F/ J/c",
+                "7k^/8/5NG1/8/8/8/8/4K^3 F/ J/j",
                 600,
                 "[null,\"h7\",\"fu\"]",
                 false,
-                "J/c mating Fu drop against a xiongqi General",
+                "J/j uchifuzume gi dropping a fu that mates is illegal",
             ),
             (
-                "7g^/8/5N2/8/8/8/8/4K^1R1 F/ J/c",
+                "7k^/8/8/8/3f4/8/8/4K^3 G/ J/j",
                 600,
-                "[null,\"h6\",\"fu\"]",
-                true,
-                "J/c quiet Fu drop against a xiongqi General",
+                "[null,\"d4\",\"gold\"]",
+                false,
+                "J/j ogi drop on an occupied square is illegal",
             ),
             (
-                "1n1eg^bn-r/rb6/s4sss/1ssss3/2SS2S1/E6N/+S+S3+SB+S/-RNB1G^2+R /S C/c",
+                "7k^/8/8/8/8/8/8/4K^3 BGLNRS/ J/j",
+                600,
+                "[null,\"d3\",\"knight\"]",
+                true,
+                "J/j ogi knight drop",
+            ),
+            (
+                "7k^/8/8/8/8/4F3/8/4K^3 F/ J/j",
+                600,
+                "[null,\"e5\",\"fu\"]",
+                false,
+                "J/j ogi nifu second fu on a file is illegal",
+            ),
+            (
+                "7k^/8/8/8/8/8/8/4K^3 f/ J/j",
+                600,
+                "[null,\"e4\",\"fu\"]",
+                false,
+                "J/j fu drop from an opponent case hand piece is illegal",
+            ),
+            (
+                "4k^3/8/8/3S4/8/8/8/4K^3 / J/j",
+                600,
+                "[\"d5\",\"d6\",\"promotedsilver\"]",
+                true,
+                "J/j ogi promotion entering the zone",
+            ),
+            (
+                "4k^3/8/8/3S4/8/8/8/4K^3 / J/j",
+                600,
+                "[\"d5\",\"d6\",null]",
+                true,
+                "J/j ogi promotion declined",
+            ),
+            (
+                "4k^3/5F2/8/8/8/8/8/4K^3 / J/j",
+                600,
+                "[\"f7\",\"f8\",null]",
+                false,
+                "J/j ogi fu to the last rank without promotion is illegal",
+            ),
+            (
+                "4k^3/8/8/8/8/3F4/8/4K^3 / J/j",
+                600,
+                "[\"d3\",\"d5\",null]",
+                false,
+                "J/j ogi fu has no double step",
+            ),
+            (
+                "4k^3/8/8/8/3f4/3F4/8/4K^3 / J/j",
+                600,
+                "[\"d3\",\"d4\",null]",
+                true,
+                "J/j ogi fu captures straight ahead",
+            ),
+            (
+                "4k^3/8/8/8/8/8/8/4K^2R / J/j",
                 600,
                 "[\"e1\",\"g1\",null]",
-                true,
-                "C/c xiongqi General castles kingside",
+                false,
+                "J/j ogi king two squares toward a rook is illegal",
             ),
             (
-                "1b1eg^2r/3b4/r1sss3/5SB1/1s1-S2Ss/2s1S2R/+S1+S2+SG^1/RN2EB2 2n2s/NS c/C",
+                "1k^6/8/8/8/8/8/8/R3K^2R / C/c",
                 600,
-                "[\"c3\",\"d3\",null]",
-                true,
-                "C/c Soldier takes sideways en passant past the river",
+                "[\"e1\",\"g1\",null]",
+                false,
+                "C/c xiongqi does not castle kingside",
             ),
             (
-                "1r6/1n1S2g^+s/1ss1ss2/rS6/1B3s2/3S4/1NR1G^1Be/6NR 2b2sn/5SE C/c",
+                "7k^/8/8/8/3S4/8/8/4K^3 / C/c",
+                600,
+                "[\"d4\",\"c4\",null]",
+                false,
+                "C/c xiongqi soldier sideways before the river is illegal",
+            ),
+            (
+                "7k^/8/8/2h+S4/8/8/8/4K^3 / C/c",
+                600,
+                "[\"d5\",\"c5\",null]",
+                true,
+                "C/c xiongqi soldier captures sideways after crossing",
+            ),
+            (
+                "8/3+S4/7k^/8/8/8/8/4K^3 / C/c",
                 600,
                 "[\"d7\",\"d8\",\"chariot\"]",
                 true,
-                "C/c xiongqi promotion naming an actor",
+                "C/c xiongqi soldier promotes to chariot",
             ),
             (
-                "1r6/1n1S2g^+s/1ss1ss2/rS6/1B3s2/3S4/1NR1G^1Be/6NR 2b2sn/5SE C/c",
+                "8/3+S4/7k^/8/8/8/8/4K^3 / C/c",
                 600,
-                "[\"d7\",\"d8\",\"queen\"]",
+                "[\"d7\",\"d8\",null]",
+                true,
+                "C/c xiongqi soldier declines its promotion",
+            ),
+            (
+                "8/3+S4/7k^/8/8/8/8/4K^3 / C/c",
+                600,
+                "[\"d7\",\"d8\",\"knight\"]",
                 false,
-                "C/c xiongqi promotion naming a chess actor",
+                "C/c xiongqi soldier promotion to a chess piece is illegal",
             ),
             (
-                "1r6/1n1S2g^+s/1ss1ss2/rS6/1B3s2/3S4/1NR1G^1Be/6NR 2b2sn/5SE C/c",
+                "7k^/1h6/8/1s6/8/8/1C6/4K^3 / C/c",
                 600,
-                "[null,\"d4\",\"chariot\"]",
+                "[\"b2\",\"b7\",null]",
+                true,
+                "C/c xiongqi cannon captures over one screen",
+            ),
+            (
+                "7k^/1h6/8/8/8/8/1C6/4K^3 / C/c",
+                600,
+                "[\"b2\",\"b7\",null]",
                 false,
-                "C/c drop by a xiongqi side",
+                "C/c xiongqi cannon does not capture without a screen",
             ),
             (
-                "-r1bqk^b1-r/+p+p+p+p+p+p+p1/n4n1p/8/2S1S3/8/+S+S1+S1+S+S+S/-RNBEG^BN-R / w/C",
+                "k^7/8/8/8/8/8/1b6/1H2K^3 / C/c",
                 600,
-                "[\"f6\",\"e4\",null]",
-                true,
-                "C/w chess Knight captures a xiongqi Soldier",
+                "[\"b1\",\"c3\",null]",
+                false,
+                "C/c xiongqi horse blocked on its leg",
             ),
             (
-                "-r1bqk^b1-r/+p+p+p+p+p+p1n/n6p/2S3p1/4S3/8/+S+S1+S1+S+S+S/-RNBEG^BN-R / C/w",
+                "3k^4/8/8/8/8/8/8/4K^3 / C/c",
                 600,
-                "[\"f1\",\"a6\",null]",
-                true,
-                "C/w xiongqi Bear captures a chess Knight",
+                "[\"e1\",\"d1\",null]",
+                false,
+                "C/c xiongqi king may not step onto the other kings open file",
             ),
             (
-                "-rnb1k^2+r/2+p+pb+p1n/pE3q1p/1BS1p3/4S1p1/1S3SS1/+SB1+S3+S/-RN2G^1N-R p/ w/C",
+                "4k^3/8/8/4C3/8/8/8/4K^3 / C/c",
                 600,
-                "[\"e8\",\"g8\",null]",
-                true,
-                "C/w chess castles in a cross-variant session",
+                "[\"e5\",\"a5\",null]",
+                false,
+                "C/c xiongqi piece alone between the kings is held",
             ),
             (
-                "rqb5/N1+p1nk^2/1p6/2npR1S1/8/2S1E3/3+S+S+S2/+R3G^B2 5pbr/3SBN C/w",
+                "4k^3/8/8/8/4-P3/3+s4/8/K^7 / c/W",
+                600,
+                "[\"d3\",\"e3\",null]",
+                true,
+                "W/c ep canonicality marked sideways step is the capture",
+            ),
+            (
+                "4k^3/8/8/3sP3/8/8/8/K^7 / W/c",
+                600,
+                "[\"e5\",\"d6\",null]",
+                false,
+                "W/c chess pawn never takes a soldier en passant",
+            ),
+            (
+                "3k^4/8/8/8/8/8/8/4K^3 / W/c",
+                600,
+                "[\"e1\",\"d1\",null]",
+                false,
+                "W/c face chess king may not step onto the open file",
+            ),
+            (
+                "3k^4/8/8/8/8/P7/8/4K^3 / c/W",
+                600,
+                "[\"d8\",\"e8\",null]",
+                true,
+                "W/c face xiongqi king steps onto the open file and gives check",
+            ),
+            (
+                "4k^3/8/8/4N3/8/8/8/4K^3 / W/c",
+                600,
+                "[\"e5\",\"c4\",null]",
+                false,
+                "W/c face chess piece alone on the line is held",
+            ),
+            (
+                "5k^2/8/8/8/8/8/8/+R3K^2-R / W/c",
+                600,
+                "[\"e1\",\"g1\",null]",
+                false,
+                "W/c face forbids castling through f1",
+            ),
+            (
+                "5k^2/8/8/8/8/8/8/+R3K^2-R / W/c",
                 600,
                 "[\"e1\",\"c1\",null]",
                 true,
-                "C/w xiongqi General castles queenside",
+                "W/c face on the f file leaves queenside castling",
             ),
             (
-                "2b5/2+p4k^/1p6/5nS1/q2-SpS2/1BS1S3/2G^5/r2R4 5pbnr/3S2NBER w/C",
+                "4k^3/8/8/3c4/8/8/8/K^2Q4 / W/c",
                 600,
-                "[\"e4\",\"d3\",null]",
+                "[\"d1\",\"d5\",null]",
                 true,
-                "C/w chess Pawn takes a xiongqi Soldier en passant",
+                "W/c chess xiongqi chess capture keeps the xiongqi piece",
             ),
             (
-                "-rnbqk^bn-r/+p1+p+p+p+p+p+p/S7/1-p6/8/8/1+S+S+S+S+S+S+S/-RNBEG^BN-R / C/w",
+                "4k^3/8/8/8/8/8/8/K^7 /P c/W",
                 600,
-                "[\"a6\",\"b6\",null]",
-                true,
-                "C/w Soldier takes a chess Pawn sideways en passant",
-            ),
-            (
-                "-rnbqk^bn-r/+p1+p+p+p+p+p+p/S7/1-p6/8/8/1+S+S+S+S+S+S+S/-RNBEG^BN-R / C/w",
-                600,
-                "[\"a6\",\"b7\",null]",
+                "[null,\"d4\",\"pawn\"]",
                 false,
-                "C/w Soldier never captures diagonally",
+                "W/c chess xiongqi nothing is dropped by xiongqi",
             ),
             (
-                "-rnb1k^bn-r/1+f1+f+f+f+f+f/f1f1i3/8/2S1S3/8/+S+S1+S1+S+S+S/-RNBEG^BN-R / j/C",
+                "4k^3/8/8/8/8/8/8/K^7 c/ W/c",
                 600,
-                "[\"e6\",\"c4\",null]",
-                true,
-                "C/j ogi Princess captures a xiongqi Soldier",
+                "[null,\"d4\",\"cannon\"]",
+                false,
+                "W/c chess xiongqi nothing is dropped by chess",
             ),
             (
-                "-rnb1k^bn-r/1+f2+f+f+f+f/f1f5/2Sf1i2/4S3/8/+S+S1+S1+S+S+S/-RNBEG^BN-R / C/j",
+                "k^7/8/6+S1/5-p2/8/8/8/4K^3 / C/w",
                 600,
-                "[\"f1\",\"a6\",null]",
+                "[\"g6\",\"f6\",null]",
                 true,
-                "C/j xiongqi Bear captures an ogi Fu",
+                "C/w xiongqi lateral en passant capture",
             ),
             (
-                "-rnb1k^b1-r/+f1+f4+f/R2ff3/1f2E1f1/2N1SfBS/8/1+S+S2+S1R/2i1G^1N1 3fn/f C/j",
+                "k^1b5/8/6+S1/5p2/8/7K^/8/8 / C/w",
                 600,
-                "[\"e1\",\"c1\",null]",
+                "[\"g6\",\"f6\",null]",
                 true,
-                "C/j xiongqi General captures at Chariot range, not castling",
+                "C/w xiongqi lateral step beside an unmarked pawn is quiet",
             ),
             (
-                "1rb1k^2+r/1+f+f+f1+f+f+f/4B3/2bnf3/f1N5/3nS1S1/R+S3+S1+S/3EBG^NR fi/2f j/C",
+                "-rnbqk^bn-r/+p+p+p+p+p+p+p+p/8/8/8/S1SSSS1S/1C4C1/RHBEK^BHR / C/w",
+                600,
+                "[\"b2\",\"b8\",null]",
+                true,
+                "C/w chess xiongqi cannon takes the knight over its pawn from the start",
+            ),
+            (
+                "4k^2+r/8/8/8/8/8/8/3K^4 / w/C",
                 600,
                 "[\"e8\",\"g8\",null]",
                 true,
-                "C/j ogi castles kingside",
+                "C/w chess xiongqi second seat chess castles",
             ),
             (
-                "rnb2b1r/1+f1k^+f+f+f+f/f1f2n2/3SS3/1S6/2N3S1/+S2+S1+S1+S/-R1BEG^Bi-R f/f j/C",
+                "4k^2-r/8/8/8/8/8/8/5K^2 / w/C",
                 600,
-                "[null,\"d3\",\"fu\"]",
-                true,
-                "C/j ogi drops against a xiongqi opponent",
+                "[\"e8\",\"g8\",null]",
+                false,
+                "C/w chess xiongqi second seat castling through the face is illegal",
             ),
             (
-                "r4Br1/1f+f5/f1S4f/3-ffffS/S1S2nk^1/3SS3/8/R2E1G^N1 4f2bin/f C/j",
+                "4k^2+r/8/8/8/8/8/8/3K^4 / C/w",
                 600,
-                "[\"c6\",\"d6\",null]",
+                "[\"d1\",\"e1\",null]",
                 true,
-                "C/j Soldier takes an ogi Fu sideways en passant",
+                "C/w chess xiongqi king steps into the face and blocks the right",
             ),
             (
-                "r4Br1/2S5/ff5f/3ffffn/S1S3k^1/3SS3/8/R1E2G^N1 5f2bin/2f C/j",
+                "7k^/8/8/8/c7/8/8/R3K^3 F'/ J/c",
                 600,
-                "[\"c7\",\"c8\",\"chariot\"]",
+                "[\"a1\",\"a4\",null]",
                 true,
-                "C/j xiongqi promotes in a cross-variant session",
+                "J/c ogi xiongqi ogi captures a cannon as a prisoner",
             ),
             (
-                "rf1fk^f2/4f2r/f6B/S1S5/6f1/2NG^1SSS/2f5/b5R1 8f2nbi/ j/C",
+                "r6k^/8/8/8/F'7/8/8/4K^3 /c c/J",
                 600,
-                "[\"c2\",\"c1\",null]",
+                "[\"a8\",\"a4\",null]",
                 true,
-                "C/j ogi promotes without an actor",
+                "J/c ogi xiongqi xiongqi takes back a prisoner its cannon again",
+            ),
+            (
+                "7k^/8/8/8/8/8/8/K^7 FF'/c J/c",
+                600,
+                "[null,\"d4\",\"prisoner\"]",
+                true,
+                "J/c ogi xiongqi prisoner dropped on an empty square",
+            ),
+            (
+                "7k^/8/8/8/8/8/8/K^7 FF'/c J/c",
+                600,
+                "[null,\"d4\",\"cannon\"]",
+                false,
+                "J/c ogi xiongqi cannon not dropped by the ogi player",
+            ),
+            (
+                "7k^/8/8/8/8/8/8/K^7 F/2c J/c",
+                600,
+                "[null,\"d4\",\"prisoner\"]",
+                false,
+                "J/c ogi xiongqi prisoner named with a fu alone in hand",
+            ),
+            (
+                "7k^/8/5N+S1/8/8/8/8/4K^3 F'/c J/c",
+                600,
+                "[null,\"h7\",\"prisoner\"]",
+                true,
+                "J/c ogi xiongqi prisoner dropped with checkmate",
+            ),
+            (
+                "7k^/8/5N+S1/8/8/8/8/4K^3 F/2c J/c",
+                600,
+                "[null,\"h7\",\"fu\"]",
+                false,
+                "J/c ogi xiongqi fu not dropped with checkmate",
+            ),
+            (
+                "7k^/8/8/3F'4/8/8/8/K^7 F'/ J/c",
+                600,
+                "[\"d5\",\"d6\",\"tokin\"]",
+                false,
+                "J/c ogi xiongqi prisoner promotion refused in the zone",
+            ),
+            (
+                "7k^/8/8/8/8/8/8/K^7 F'/c c/J",
+                600,
+                "[null,\"d4\",\"cannon\"]",
+                true,
+                "J/c ogi xiongqi cannon dropped on an empty square",
+            ),
+            (
+                "7k^/8/8/8/8/8/8/K^7 F'/cF c/J",
+                600,
+                "[null,\"d4\",\"fu\"]",
+                false,
+                "J/c ogi xiongqi inert fu not dropped by the xiongqi player",
+            ),
+            (
+                "7k^/8/8/8/8/8/8/K^7 F'/cF c/J",
+                600,
+                "[null,\"d4\",\"prisoner\"]",
+                false,
+                "J/c ogi xiongqi prisoner not dropped by the xiongqi player",
+            ),
+            (
+                "4k^3/8/8/8/8/8/8/3K^4 F'/c J/c",
+                600,
+                "[\"d1\",\"e1\",null]",
+                false,
+                "J/c ogi xiongqi ogi king may not step onto an open line of the xiongqi king",
+            ),
+            (
+                "r3k^3/8/8/8/C7/8/8/7K^ /f' j/C",
+                600,
+                "[\"a8\",\"a4\",null]",
+                true,
+                "C/j ogi xiongqi second seat ogi captures a cannon as a lowercase prisoner",
+            ),
+            (
+                "4k^3/8/8/8/f'7/8/8/R6K^ C/ C/j",
+                600,
+                "[\"a1\",\"a4\",null]",
+                true,
+                "C/j ogi xiongqi second seat xiongqi takes back a prisoner",
+            ),
+            (
+                "K^7/8/8/8/8/8/8/7k^ C/f' j/C",
+                600,
+                "[null,\"d1\",\"prisoner\"]",
+                true,
+                "C/j ogi xiongqi second seat prisoner dropped on rank 1",
+            ),
+            (
+                "K^7/8/8/8/8/8/8/7k^ C/f' C/j",
+                600,
+                "[null,\"d4\",\"cannon\"]",
+                true,
+                "C/j ogi xiongqi second seat cannon dropped",
+            ),
+            (
+                "K^7/8/8/8/3f'4/8/8/7k^ /f' j/C",
+                600,
+                "[\"d4\",\"d5\",null]",
+                false,
+                "C/j ogi xiongqi second seat prisoner never steps toward rank 8",
             ),
         ];
 
@@ -1375,25 +1489,43 @@ mod tests {
         }
     }
 
-    /// The nine variant pairings, each from the published per-variant starting
-    /// positions of the Sanki suite: the second player's two home ranks over the
-    /// first player's two, under the pairing's `<first>/<second>` SIN styles. The
-    /// chess/ōgi entry is byte-identical to the engine's own `MIXED_START`
-    /// fixture.
+    /// The nine variant pairings, each from its initial position — the one
+    /// the rule system prescribes (`sashite_sanki_engine::rules::initial_feen`,
+    /// which [`the_pairing_starts_are_the_rule_systems`] holds this table to):
+    /// the second player's army over the first player's, under the pairing's
+    /// `<first>/<second>` SIN styles; in a mixed pairing the ōgi Gold General
+    /// starts promoted (`+G`).
     const PAIRING_STARTS: [&str; 9] = [
         "-rnbqk^bn-r/+p+p+p+p+p+p+p+p/8/8/8/8/+P+P+P+P+P+P+P+P/-RNBQK^BN-R / W/w",
-        "-rnbik^bn-r/+f+f+f+f+f+f+f+f/8/8/8/8/+P+P+P+P+P+P+P+P/-RNBQK^BN-R / W/j",
-        "-rnbeg^bn-r/+s+s+s+s+s+s+s+s/8/8/8/8/+P+P+P+P+P+P+P+P/-RNBQK^BN-R / W/c",
-        "-rnbqk^bn-r/+p+p+p+p+p+p+p+p/8/8/8/8/+F+F+F+F+F+F+F+F/-RNBIK^BN-R / J/w",
-        "-rnbik^bn-r/+f+f+f+f+f+f+f+f/8/8/8/8/+F+F+F+F+F+F+F+F/-RNBIK^BN-R / J/j",
-        "-rnbeg^bn-r/+s+s+s+s+s+s+s+s/8/8/8/8/+F+F+F+F+F+F+F+F/-RNBIK^BN-R / J/c",
-        "-rnbqk^bn-r/+p+p+p+p+p+p+p+p/8/8/8/8/+S+S+S+S+S+S+S+S/-RNBEG^BN-R / C/w",
-        "-rnbik^bn-r/+f+f+f+f+f+f+f+f/8/8/8/8/+S+S+S+S+S+S+S+S/-RNBEG^BN-R / C/j",
-        "-rnbeg^bn-r/+s+s+s+s+s+s+s+s/8/8/8/8/+S+S+S+S+S+S+S+S/-RNBEG^BN-R / C/c",
+        "lns+gk^snl/1r4b1/ffffffff/8/8/8/+P+P+P+P+P+P+P+P/-RNBQK^BN-R / W/j",
+        "rhbek^bhr/1c4c1/s1ssss1s/8/8/8/+P+P+P+P+P+P+P+P/-RNBQK^BN-R / W/c",
+        "-rnbqk^bn-r/+p+p+p+p+p+p+p+p/8/8/8/FFFFFFFF/1B4R1/LNS+GK^SNL / J/w",
+        "lnsgk^snl/1r4b1/ffffffff/8/8/FFFFFFFF/1B4R1/LNSGK^SNL / J/j",
+        "rhbek^bhr/1c4c1/s1ssss1s/8/8/FFFFFFFF/1B4R1/LNS+GK^SNL / J/c",
+        "-rnbqk^bn-r/+p+p+p+p+p+p+p+p/8/8/8/S1SSSS1S/1C4C1/RHBEK^BHR / C/w",
+        "lns+gk^snl/1r4b1/ffffffff/8/8/S1SSSS1S/1C4C1/RHBEK^BHR / C/j",
+        "rhbek^bhr/1c4c1/s1ssss1s/8/8/S1SSSS1S/1C4C1/RHBEK^BHR / C/c",
     ];
 
     #[test]
-    #[ignore = "exhaustive: 486_852 probe pairs over 20 positions, ~2.6 s in a debug build — seven times the rest of the suite. Run with `cargo test -- --ignored`."]
+    fn the_pairing_starts_are_the_rule_systems() {
+        use sashite_sanki_engine::domain::variant::Variant;
+        use sashite_sanki_engine::rules::initial_feen;
+
+        let variants = [Variant::Chess, Variant::Ogi, Variant::Xiongqi];
+        let mut starts = PAIRING_STARTS.iter();
+        for first in variants {
+            for second in variants {
+                assert_eq!(
+                    starts.next().copied(),
+                    Some(initial_feen(first, second).as_str())
+                );
+            }
+        }
+    }
+
+    #[test]
+    #[ignore = "exhaustive: 1_047_283 probe pairs over 19 positions, several seconds in a debug build — many times the rest of the suite. Run with `cargo test -- --ignored`."]
     fn is_legal_matches_the_kernel_step_oracle_exhaustively() {
         use sashite_sanki_engine::domain::half_move::Move;
         use sashite_sanki_engine::domain::square::Square;
@@ -1412,13 +1544,37 @@ mod tests {
         // [`natural_state`] degrades through.
         //
         // This is the committed, deterministic residue of a wider search: the
-        // same differential run in release mode over 10,534 positions drawn
-        // from capture-biased random self-play across all nine pairings also
-        // found no divergence.
-        const ACTORS: [&str; 12] = [
-            // The three vocabularies, plus names no variant knows.
-            "queen", "rook", "bishop", "knight", "fu", "princess", "chariot", "bear", "empress",
-            "king", "soldier", "zz",
+        // same differential run in release mode over 12,000 positions drawn
+        // from capture-biased random self-play across all nine pairings — on
+        // the armies of `sashite.sanki.kernel/2` — also found no divergence.
+        const ACTORS: [&str; 25] = [
+            // The three vocabularies — promotion targets and droppable
+            // pieces —, plus names no variant knows.
+            "queen",
+            "rook",
+            "bishop",
+            "knight",
+            "chariot",
+            "horse",
+            "bear",
+            "empress",
+            "cannon",
+            "prisoner",
+            "fu",
+            "lance",
+            "silver",
+            "gold",
+            "tokin",
+            "promotedlance",
+            "promotedknight",
+            "promotedsilver",
+            "freegold",
+            "dragon",
+            "king",
+            "pawn",
+            "soldier",
+            "princess",
+            "zz",
         ];
         const FILES: [char; 8] = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
         const RANKS: [char; 8] = ['1', '2', '3', '4', '5', '6', '7', '8'];
@@ -1430,21 +1586,21 @@ mod tests {
             )
         };
 
-        // The nine pairing starts, plus cross-variant midgames carrying hands,
-        // castling rights, en-passant markers and inert trays.
+        // The nine pairing starts, plus midgames carrying hands, castling
+        // rights, an en passant window, river markers, an inert tray, a
+        // Prisoner to drop, a Cannon to drop, and a royal in check.
         let mut positions: Vec<&str> = PAIRING_STARTS.to_vec();
         positions.extend_from_slice(&[
-            "-rnb1k^b1-r/1R+f+f+f+f1+f/4i3/P5f1/4n3/N6P/+P1+P+P+P+P+P1/2BQK^BN-R 2f/ j/W",
-            "1nb2bnr/r+fik^+f+f+f+f/f2P4/2f2P2/8/N5P1/+P+P1+PN2+P/-R1BQK^B1-R f/f j/W",
-            "3R4/3f+f2+f/5f2/5P-fP/Nf1k^4/3P4/+P2+P1K^2/RNB4b 7f2n2rbi/ W/j",
-            "-rnb1k^2+r/1+f+f+f+f+fb1/5i2/f6f/3P4/P4PPP/2+P1+P3/-RN1QK^BN-R fn/2f j/W",
-            "7k^/8/5N2/8/8/8/8/4K^1R1 F/ J/w",
-            "7g^/8/5N2/8/8/8/8/4K^1R1 F/ J/c",
-            "1rbe1rg^1/1+s1+s+s+s1+s/2s4n/s1n5/4F2F/1FN5/+Fb1+F1+F+FR/-R1B1K^BN1 F/FI J/c",
-            "r4Br1/1f+f5/f1S4f/3-ffffS/S1S2nk^1/3SS3/8/R2E1G^N1 4f2bin/f C/j",
-            "1b1eg^2r/3b4/r1sss3/5SB1/1s1-S2Ss/2s1S2R/+S1+S2+SG^1/RN2EB2 2n2s/NS c/C",
-            "2b5/2+p4k^/1p6/5nS1/q2-SpS2/1BS1S3/2G^5/r2R4 5pbnr/3S2NBER w/C",
-            "rqb5/N1+p1nk^2/1p6/2npR1S1/8/2S1E3/3+S+S+S2/+R3G^B2 5pbr/3SBN C/w",
+            "-r1b1k^1n1/1+p1+pb+p1r/4p3/2p3p1/3nPP-Pp/q1NK^3P/R+P+P+PB3/2BQ2R1 p/NP w/W",
+            "lns+g1snl/2r1k^1b1/1ffff1ff/f4Q2/2B5/4P3/+P+P+P+P1+P+P+P/-RNB1K^1N-R f/ W/j",
+            "-rnb1k^bn-r/+p+p+p1+p+p+p+p/8/3q4/8/FFF1FFFF/1B4R1/LNS+GK^SNL F/F J/w",
+            "7k^/+p7/5N+G1/8/8/8/8/4K^3 F/ J/w",
+            "lnsgk^snl/4r1b1/ffff1fff/4F3/8/FFFF1FFF/1B4R1/LNSGK^SNL F/ J/j",
+            "-rnbqk^bn-r/+p1+p+p+p+p+p+p/+S7/1-p6/8/2SSSS1S/1C4C1/RHBEK^BHR / C/w",
+            "rhbk^1bhr/1ce3c1/s1ssss1s/8/E7/S1SSSS1S/RC4C1/1HB1K^BHR / C/c",
+            "rhb1k^bhr/2e3c1/s1ssss2/7s/1FF5/F2FFFFF/1B3SR1/LNS+GK^1NL F'/ J/c",
+            "rhbek^bhr/6c1/2ssss2/s6s/1FF4F/F2FFFF1/1B4R1/LNS+GK^SNL /c c/J",
+            "lns+gk^snl/1r6/fff1f1ff/1C1f1f2/8/S1+bSSS1S/5C2/RHBE-K^BHR /f C/j",
         ]);
 
         let mut probes: u64 = 0;
@@ -1494,7 +1650,7 @@ mod tests {
             }
         }
         assert_eq!(
-            probes, 486_852,
+            probes, 1_047_283,
             "the sweep no longer covers the expected cross-product"
         );
     }

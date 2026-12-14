@@ -126,9 +126,7 @@ checksum = "d3c64dab0f7e9471b7ace3b496da79024f44e2f4933ebe39d294d0984f309f3c"
 
 [[package]]
 name = "sashite-sanki-engine"
-version = "0.11.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a71af250a54316d9fbee035c4ca3c1b633953c43b3554e7bf2fcc4ad84916474"
+version = "0.12.1"
 dependencies = [
  "sashite-epin",
  "sashite-feen",

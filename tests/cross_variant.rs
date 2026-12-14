@@ -1,31 +1,37 @@
 //! Cross-variant evaluation: the nine pairings driven end to end through
-//! [`expected_verdict`] (Statuses — Sanki §Verdict resolution).
+//! [`expected_verdict`] (Statuses — Sanki §Verdict resolution), on the armies
+//! of `sashite.sanki.kernel/2`.
 //!
 //! Sanki is a **cross-variant** family: kind `3422` assigns each player a
 //! variant through the initial position's SIN styles, so chess, ōgi and xiongqi
-//! meet on one 8×8 board in nine possible pairings. Every session below is a
-//! real one — each position was reached by playing legal half-moves through the
-//! engine from a published per-variant starting position, and every asserted
-//! chain, status and result was observed before being written down.
+//! meet on one 8×8 board in nine possible pairings. Every session below was
+//! played through the engine before being written down — from the pairing's
+//! initial position where the test says so, from a position written for the
+//! rule it shows otherwise — and every asserted chain, status and result was
+//! observed.
 //!
-//! The file exists because a pairing is not a cosmetic parameter. Three rules
+//! The file exists because a pairing is not a cosmetic parameter. Four rules
 //! only ever fire cross-variant, and each of them can decide a verdict:
 //!
-//! - the **capture transform** (`sashite_sanki_engine::capture`): an ōgi
-//!   capturer converts the captured piece to its own case — a genuinely
-//!   droppable reserve — while a chess or xiongqi capturer keeps the piece's
-//!   *original* case, so its hand fills with an **inert tray** it can never
-//!   drop, cased as the side it took them from;
-//! - **drops** belong to the ōgi side alone, whatever the opponent plays, and
-//!   uchifuzume applies whether the mated royal is an ōgi King, a chess King or
-//!   a xiongqi General;
-//! - **castling** exists in all three variants (deciders' ruling 2026-07-27),
-//!   and the royal's path is judged against the *opponent's* movement rules.
+//! - the **capture mutation** (*Kernel — Sanki* §I.6): an ōgi capturer turns
+//!   what it takes into a piece of its own case — a Fu, a genuinely droppable
+//!   reserve — while a chess or xiongqi capturer keeps the piece's *original*
+//!   case, so its hand fills with an **inert tray** it can never drop, cased
+//!   as the side it took them from;
+//! - between ōgi and xiongqi the **Cannon changes camp at each capture**: a
+//!   Prisoner (`F'`) the ōgi player drops, a Cannon again the xiongqi player
+//!   drops — the one pairing in which both players drop;
+//! - **drops** otherwise belong to the ōgi side alone, whatever the opponent
+//!   plays, and uchifuzume applies whether the mated royal is an ōgi King, a
+//!   chess King or a xiongqi King;
+//! - **castling** is chess's alone, its conditions judged against the
+//!   *opponent's* movement rules — and against the **face** of a xiongqi King,
+//!   which threatens every square of an open line it stands on.
 //!
 //! [`inert_tray_checkmate_binds_the_verdict`] is a **pinned regression** for the
-//! `sashite-sanki-engine` 0.8.0 fix: below engine 0.8 the same session was
-//! evaluated as a `resignation` **against the player who had just delivered
-//! checkmate**. See that test for the recorded before/after.
+//! `sashite-sanki-engine` 0.8.0 fix: below engine 0.8 a session of this shape
+//! was evaluated as a `resignation` **against the player who had just
+//! delivered checkmate**. See that test.
 
 #![allow(
     clippy::unwrap_used,
@@ -258,64 +264,59 @@ fn ongoing_feen(natural: &NaturalState<'_>) -> String {
 /// invoker, expected status, expected result)`.
 type Pairing<'a> = (&'a str, &'a str, &'a [&'a str], u8, Status, Outcome3);
 
-/// The chess/ōgi pairing from the published starting positions — byte-identical
-/// to the engine's own `MIXED_START` fixture.
-const MIXED_START: &str = "-rnbik^bn-r/+f+f+f+f+f+f+f+f/8/8/8/8/+P+P+P+P+P+P+P+P/-RNBQK^BN-R / W/j";
+/// The chess/ōgi pairing from its initial position: against chess the ōgi
+/// Gold General starts promoted (`+g`, the Free Gold).
+const MIXED_START: &str = "lns+gk^snl/1r4b1/ffffffff/8/8/8/+P+P+P+P+P+P+P+P/-RNBQK^BN-R / W/j";
 
-/// The position after the tenth half-move of [`INERT_TRAY_GAME`]: chess (first)
-/// already holds one captured ōgi Fu, cased as second and therefore inert.
+/// The position after the second half-move of [`INERT_TRAY_GAME`]: both hands
+/// are empty.
 const INERT_TRAY_WINDOW: &str =
-    "-rnb1k^b1-r/1+f+f+f+f+f1+f/4i3/P5f1/4n3/N6P/+P1+P+P+P+P+P1/1RBQK^BN-R f/ W/j";
+    "lns+gk^1nl/1r3sb1/ffffffff/8/8/2P5/+P+P1+P+P+P+P+P/-RNBQK^BN-R / W/j";
 
-/// The last five half-moves of [`INERT_TRAY_GAME`]: two more captures fill
-/// first's inert tray, then `Rc7xc8` mates.
+/// The last five half-moves of [`INERT_TRAY_GAME`]: two captures fill first's
+/// inert tray, the second of them mating — `Qe6xc8#`.
 const INERT_TRAY_WINDOW_LINE: [&str; 5] = [
-    r#"["b1","b7",null]"#,
-    r#"["e6","d4",null]"#,
-    r#"["b7","c7",null]"#,
-    r#"["d4","c3",null]"#,
-    r#"["c7","c8",null]"#,
+    r#"["d1","b3",null]"#,
+    r#"["b6","b5",null]"#,
+    r#"["b3","e6",null]"#,
+    r#"["d8","e7",null]"#,
+    r#"["e6","c8",null]"#,
 ];
 
-/// A complete fifteen-half-move chess-versus-ōgi game, played out from
-/// [`MIXED_START`] through the engine. First's Rook eats its way along the
-/// seventh rank; every captured ōgi piece keeps its own (second) case in first's
-/// hand, so first ends with an inert tray of four second-cased tokens while
-/// second's own hand stays empty — the shape the checkmate below turns on.
-const INERT_TRAY_GAME: [&str; 15] = [
-    r#"["h2","h3",null]"#,
-    r#"["d8","e6",null]"#,
-    r#"["b2","b4",null]"#,
-    r#"["g8","f6",null]"#,
-    r#"["b1","a3",null]"#,
-    r#"["f6","e4",null]"#,
-    r#"["a1","b1",null]"#,
-    r#"["a7","a5",null]"#,
-    r#"["b4","a5",null]"#,
-    r#"["g7","g5",null]"#,
-    r#"["b1","b7",null]"#,
-    r#"["e6","d4",null]"#,
-    r#"["b7","c7",null]"#,
-    r#"["d4","c3",null]"#,
-    r#"["c7","c8",null]"#,
+/// A complete seven-half-move chess-versus-ōgi game, played out from
+/// [`MIXED_START`] through the engine: `1.c2-c3 Sf8-f7 2.Qd1-b3 b6-b5
+/// 3.Qb3xe6+ +Gd8-e7 4.Qe6xc8#`. Every captured ōgi piece keeps its own
+/// (second) case in first's hand, so first ends with an inert tray of two
+/// second-cased tokens — a Fu and a Silver — while second's own hand stays
+/// empty, and the mate is given along the rank with d8 empty between the Queen
+/// and the King: the shape the checkmate below turns on.
+const INERT_TRAY_GAME: [&str; 7] = [
+    r#"["c2","c3",null]"#,
+    r#"["f8","f7",null]"#,
+    r#"["d1","b3",null]"#,
+    r#"["b6","b5",null]"#,
+    r#"["b3","e6",null]"#,
+    r#"["d8","e7",null]"#,
+    r#"["e6","c8",null]"#,
 ];
 
 #[test]
 fn inert_tray_checkmate_binds_the_verdict() {
     // PINNED REGRESSION for `sashite-sanki-engine` 0.8.0.
     //
-    // `crate::capture`'s inert-tray rule keeps a captured piece's ORIGINAL case
-    // when the capturer is chess or xiongqi: the token can then never satisfy
+    // The capture mutation keeps a captured piece's ORIGINAL case when the
+    // capturer is chess or xiongqi: the token can then never satisfy
     // `belongs_to` for the capturer, so the tray is dead material. Below engine
     // 0.8 the kernel's terminal classification built its droppable-move probe
     // from the UNION of both hands, and that same token does satisfy
     // `belongs_to` for the side it was taken from — so first's inert, ōgi-cased
     // tray read as second's own reserve, a phantom drop appeared to interpose
-    // on the checking rank, and a genuine checkmate classified as `Ongoing`.
+    // on the checking line, and a genuine checkmate classified as `Ongoing`.
     //
     // The kernel applies each selected Ply through `kernel::step`, so the
-    // misclassification reached the verdict directly. Observed on this exact
-    // session, published crates, no other change:
+    // misclassification reached the verdict directly. On the session of
+    // `kernel/1` this test then held, it was observed, published crates, no
+    // other change:
     //
     //   engine 0.7.0  chain = 5, conclusion = Ongoing
     //                 invoker `first`  -> resignation, SecondWins
@@ -327,6 +328,11 @@ fn inert_tray_checkmate_binds_the_verdict() {
     // The first row is the damaging one: with the mating player as the invoker,
     // the residual-resignation fallback (Statuses — Sanki §Verdict resolution)
     // awarded the game to the side that had just been mated.
+    //
+    // The session below is its counterpart on the armies of `kernel/2`, and it
+    // has the shape the defect needs: the mating check runs along the rank
+    // with d8 empty, and were first's tray second's reserve, a drop on d8
+    // would parry it — the position with the two hands exchanged is ongoing.
     let session = Session::new(INERT_TRAY_WINDOW, &INERT_TRAY_WINDOW_LINE);
     let natural = session.replay();
     assert_eq!(natural.chain.len(), 5);
@@ -347,15 +353,25 @@ fn inert_tray_checkmate_binds_the_verdict() {
         assert_eq!(result.score(Side::First), 100);
         assert_eq!(result.score(Side::Second), 0);
     }
+
+    // The shape, stated on the engine: the mated position with first's tray
+    // in first's hand has no legal ply; the same board with those two tokens
+    // as second's own reserve has one — the phantom drop.
+    let mated = "lnQ1-k^1nl/1r2+gsb1/f1ff1fff/1f6/8/2P5/+P+P1+P+P+P+P+P/-RNB1K^BN-R fs/ j/W";
+    let phantom = "lnQ1-k^1nl/1r2+gsb1/f1ff1fff/1f6/8/2P5/+P+P1+P+P+P+P+P/-RNB1K^BN-R /fs j/W";
+    let plies = |feen: &str| {
+        sashite_sanki_engine::engine::legal_moves(&Position::parse(feen).expect("valid FEEN")).len()
+    };
+    assert_eq!(plies(mated), 0);
+    assert_eq!(plies(phantom), 1);
 }
 
 #[test]
 fn inert_tray_checkmate_from_the_standard_mixed_start() {
-    // The same ending, evaluated over the WHOLE game rather than a window, so
-    // the inert tray is built inside the session from two empty hands.
+    // The same ending, evaluated over the WHOLE game rather than a window.
     let session = Session::new(MIXED_START, &INERT_TRAY_GAME);
     let natural = session.replay();
-    assert_eq!(natural.chain.len(), 15);
+    assert_eq!(natural.chain.len(), 7);
     assert_eq!(termination(&natural), Some(Status::Checkmate));
 
     let result = session.rule(FIRST);
@@ -365,10 +381,10 @@ fn inert_tray_checkmate_from_the_standard_mixed_start() {
 
 #[test]
 fn every_pairing_is_evaluated_end_to_end() {
-    // The nine pairings kind `3422` can assign, each replayed from its published
-    // starting position and ruled on. Eight terminate on the board; the
-    // chess-second xiongqi session (`C/w`) is still ongoing at the cutoff and
-    // resolves through the residual-resignation branch instead, so both arms of
+    // The nine pairings kind `3422` can assign, each replayed from its initial
+    // position and ruled on. Eight terminate on the board; the chess-second
+    // xiongqi session (`C/w`) is still ongoing at the cutoff and resolves
+    // through the residual-resignation branch instead, so both arms of
     // `verdict::resolve_play` are exercised cross-variant.
     //
     // `(label, initial position, play order, invoker, status, result)`.
@@ -388,12 +404,12 @@ fn every_pairing_is_evaluated_end_to_end() {
             Outcome3::FirstWins,
         ),
         (
-            "W/j chess vs ōgi — the ōgi Princess mates the chess King on h4",
+            "W/j chess vs ōgi — the ōgi Free Gold mates the chess King on h4",
             MIXED_START,
             &[
-                r#"["g2","g4",null]"#,
-                r#"["e7","e5",null]"#,
                 r#"["f2","f3",null]"#,
+                r#"["f6","f5",null]"#,
+                r#"["g2","g4",null]"#,
                 r#"["d8","h4",null]"#,
             ],
             FIRST,
@@ -401,56 +417,62 @@ fn every_pairing_is_evaluated_end_to_end() {
             Outcome3::SecondWins,
         ),
         (
-            "W/c chess vs xiongqi — the chess Knight mates the General on c7",
-            "-rnbeg^bn-r/+s+s+s+s+s+s+s+s/8/8/8/8/+P+P+P+P+P+P+P+P/-RNBQK^BN-R / W/c",
+            "W/c chess vs xiongqi — the chess Knight mates the King its Cannons wall in",
+            "rhbek^bhr/1c4c1/s1ssss1s/8/8/8/+P+P+P+P+P+P+P+P/-RNBQK^BN-R / W/c",
             &[
-                r#"["b1","a3",null]"#,
-                r#"["b7","b5",null]"#,
-                r#"["a3","b5",null]"#,
-                r#"["f7","f6",null]"#,
-                r#"["b5","c7",null]"#,
+                r#"["b1","c3",null]"#,
+                r#"["b7","d7",null]"#,
+                r#"["c3","e4",null]"#,
+                r#"["g7","e7",null]"#,
+                r#"["e4","d6",null]"#,
             ],
             SECOND,
             Status::Checkmate,
             Outcome3::FirstWins,
         ),
         (
-            "J/w ōgi vs chess — the ōgi Princess mates on g7",
-            "-rnbqk^bn-r/+p+p+p+p+p+p+p+p/8/8/8/8/+F+F+F+F+F+F+F+F/-RNBIK^BN-R / J/w",
+            "J/w ōgi vs chess — the ōgi Free Gold mates on h5",
+            "-rnbqk^bn-r/+p+p+p+p+p+p+p+p/8/8/8/FFFFFFFF/1B4R1/LNS+GK^SNL / J/w",
             &[
-                r#"["g2","g4",null]"#,
-                r#"["g7","g6",null]"#,
-                r#"["d1","c3",null]"#,
-                r#"["f8","g7",null]"#,
-                r#"["c3","g7",null]"#,
+                r#"["f3","f4",null]"#,
+                r#"["g7","g5",null]"#,
+                r#"["b3","b4",null]"#,
+                r#"["f7","f5",null]"#,
+                r#"["d1","h5",null]"#,
             ],
             SECOND,
             Status::Checkmate,
             Outcome3::FirstWins,
         ),
         (
-            "J/j ōgi vs ōgi — the Princess mates on g7",
-            "-rnbik^bn-r/+f+f+f+f+f+f+f+f/8/8/8/8/+F+F+F+F+F+F+F+F/-RNBIK^BN-R / J/j",
+            "J/j ōgi vs ōgi — the Fu promotes on d6 with mate",
+            "lnsgk^snl/1r4b1/ffffffff/8/8/FFFFFFFF/1B4R1/LNSGK^SNL / J/j",
             &[
-                r#"["d1","c3",null]"#,
-                r#"["g7","g6",null]"#,
-                r#"["g2","g4",null]"#,
-                r#"["f8","g7",null]"#,
-                r#"["c3","g7",null]"#,
+                r#"["d3","d4",null]"#,
+                r#"["b7","e7",null]"#,
+                r#"["d4","d5",null]"#,
+                r#"["e8","d7",null]"#,
+                r#"["g2","d2",null]"#,
+                r#"["e7","e8",null]"#,
+                r#"["d5","d6","tokin"]"#,
             ],
             SECOND,
             Status::Checkmate,
             Outcome3::FirstWins,
         ),
         (
-            "J/c ōgi vs xiongqi — the ōgi Knight mates the General on c7",
-            "-rnbeg^bn-r/+s+s+s+s+s+s+s+s/8/8/8/8/+F+F+F+F+F+F+F+F/-RNBIK^BN-R / J/c",
+            "J/c ōgi vs xiongqi — a Prisoner dropped with check, the Bishop promotes on f6 with mate",
+            "rhbek^bhr/1c4c1/s1ssss1s/8/8/FFFFFFFF/1B4R1/LNS+GK^SNL / J/c",
             &[
-                r#"["b1","a3",null]"#,
-                r#"["b8","c6",null]"#,
-                r#"["a3","b5",null]"#,
-                r#"["c6","b8",null]"#,
-                r#"["b5","c7",null]"#,
+                r#"["c3","c4",null]"#,
+                r#"["b7","b4",null]"#,
+                r#"["f1","f2",null]"#,
+                r#"["d8","c7",null]"#,
+                r#"["b3","b4",null]"#,
+                r#"["h6","h5",null]"#,
+                r#"[null,"e7","prisoner"]"#,
+                r#"["e8","f7",null]"#,
+                r#"["b2","f6","horse"]"#,
             ],
             SECOND,
             Status::Checkmate,
@@ -458,32 +480,40 @@ fn every_pairing_is_evaluated_end_to_end() {
         ),
         (
             "C/w xiongqi vs chess — ongoing at the cutoff, residual resignation",
-            "-rnbqk^bn-r/+p+p+p+p+p+p+p+p/8/8/8/8/+S+S+S+S+S+S+S+S/-RNBEG^BN-R / C/w",
+            "-rnbqk^bn-r/+p+p+p+p+p+p+p+p/8/8/8/S1SSSS1S/1C4C1/RHBEK^BHR / C/w",
             &SIDEWAYS_EN_PASSANT_LINE,
             SECOND,
             Status::Resignation,
             Outcome3::FirstWins,
         ),
         (
-            "C/j xiongqi vs ōgi — the ōgi Princess mates the General on f3",
-            "-rnbik^bn-r/+f+f+f+f+f+f+f+f/8/8/8/8/+S+S+S+S+S+S+S+S/-RNBEG^BN-R / C/j",
+            "C/j xiongqi vs ōgi — the Fu promotes on d3 with mate",
+            "lns+gk^snl/1r4b1/ffffffff/8/8/S1SSSS1S/1C4C1/RHBEK^BHR / C/j",
             &[
-                r#"["g1","h3",null]"#,
-                r#"["d8","c6",null]"#,
-                r#"["f2","f3",null]"#,
-                r#"["c6","f3",null]"#,
+                r#"["b2","b4",null]"#,
+                r#"["f6","f5",null]"#,
+                r#"["b4","b5",null]"#,
+                r#"["d6","d5",null]"#,
+                r#"["g2","f2",null]"#,
+                r#"["g7","c3","horse"]"#,
+                r#"["e1","e2",null]"#,
+                r#"["d5","d4",null]"#,
+                r#"["b5","b4",null]"#,
+                r#"["d4","d3","tokin"]"#,
             ],
             FIRST,
             Status::Checkmate,
             Outcome3::SecondWins,
         ),
         (
-            "C/c xiongqi vs xiongqi — the Empress mates on c7",
-            "-rnbeg^bn-r/+s+s+s+s+s+s+s+s/8/8/8/8/+S+S+S+S+S+S+S+S/-RNBEG^BN-R / C/c",
+            "C/c xiongqi vs xiongqi — the Empress mates on c6",
+            "rhbek^bhr/1c4c1/s1ssss1s/8/8/S1SSSS1S/1C4C1/RHBEK^BHR / C/c",
             &[
-                r#"["d1","c3",null]"#,
-                r#"["g8","f6",null]"#,
-                r#"["c3","c7",null]"#,
+                r#"["a1","a2",null]"#,
+                r#"["d8","c7",null]"#,
+                r#"["d1","a4",null]"#,
+                r#"["e8","d8",null]"#,
+                r#"["a4","c6",null]"#,
             ],
             SECOND,
             Status::Checkmate,
@@ -506,64 +536,83 @@ fn every_pairing_is_evaluated_end_to_end() {
 }
 
 #[test]
-fn each_variant_castles_inside_a_cross_variant_session() {
-    // Castling is a King move in chess and ōgi and a General move in xiongqi
-    // (deciders' ruling 2026-07-27), and its FIDE conditions 4–6 — not in check,
-    // not through an attacked square, not onto one — are judged with the
-    // OPPONENT's movement rules, so a cross-variant board is where the rule is
-    // least like its single-variant self. Each position below was reached by
-    // legal play; the resulting FEEN shows the royal and its rook-class partner
-    // both moved in one half-move, and the castling markers stripped.
-    let cases: &[(&str, &str, &str, &str)] = &[
+fn castling_is_the_chess_kings_alone_and_the_face_forbids_it() {
+    // Under `kernel/2` castling is a move of the chess King and of no other
+    // royal, and its conditions — not in check, not through a threatened
+    // square, not onto one — are judged with the OPPONENT's movement rules: a
+    // cross-variant board is where the rule is least like its single-variant
+    // self. Against xiongqi the face is such a rule: the xiongqi King
+    // threatens every square of an open file it stands on.
+    //
+    // `(label, position, content, the position after — or `None` where the
+    // half-move is illegal, is skipped, and the chain stays empty)`.
+    let cases: &[(&str, &str, &str, Option<&str>)] = &[
         (
             "chess castles kingside against an ōgi opponent",
-            "rnb2br1/+f1ik^+f+f+f+f/8/1fff1P2/4n3/1N4P1/+P+P+P+P2B+P/-RNBQK^2+R /f W/j",
+            "4k^3/8/8/8/8/8/8/4K^2+R / W/j",
             r#"["e1","g1",null]"#,
-            "rnb2br1/+f1ik^+f+f+f+f/8/1fff1P2/4n3/1N4P1/+P+P+P+P2B+P/RNBQ1RK^1 /f j/W",
+            Some("4k^3/8/8/8/8/8/8/5RK^1 / j/W"),
         ),
         (
-            "ōgi castles queenside against a xiongqi opponent",
-            "rnb2rg^1/1+s1+s+s2+s/2s2ssb/s7/4FN2/2FF4/+F+F1N1+F+F+F/+R3K^BR1 2F/BI J/c",
-            r#"["e1","c1",null]"#,
-            "rnb2rg^1/1+s1+s+s2+s/2s2ssb/s7/4FN2/2FF4/+F+F1N1+F+F+F/2K^R1BR1 2F/BI c/J",
+            "chess castles kingside against a xiongqi King off the transit's files",
+            "3k^4/8/8/8/8/8/8/4K^2+R / W/c",
+            r#"["e1","g1",null]"#,
+            Some("3k^4/8/8/8/8/8/8/5RK^1 / c/W"),
         ),
         (
-            "the xiongqi General castles queenside against a chess opponent",
-            "rqb5/N1+p1nk^2/1p6/2npR1S1/8/2S1E3/3+S+S+S2/+R3G^B2 5pbr/3SBN C/w",
+            "the face of the xiongqi King on the f-file forbids the same castling",
+            "5k^2/8/8/8/8/8/8/4K^2-R / W/c",
+            r#"["e1","g1",null]"#,
+            None,
+        ),
+        (
+            "an ōgi King two squares toward its Rook is no castling",
+            "4k^3/8/8/8/8/8/8/R3K^3 / J/w",
             r#"["e1","c1",null]"#,
-            "rqb5/N1+p1nk^2/1p6/2npR1S1/8/2S1E3/3+S+S+S2/2G^R1B2 5pbr/3SBN w/C",
+            None,
+        ),
+        (
+            "a xiongqi King two squares toward its Chariot is no castling",
+            "3k^4/8/8/8/8/8/8/R3K^3 / C/w",
+            r#"["e1","c1",null]"#,
+            None,
         ),
     ];
 
     for (label, position, content, expected) in cases {
         let session = Session::new(position, &[content]);
         let natural = session.replay();
-        assert_eq!(
-            natural.chain.len(),
-            1,
-            "{label}: the castling must be applied"
-        );
         assert_eq!(termination(&natural), None, "{label}");
-        assert_eq!(ongoing_feen(&natural), *expected, "{label}");
+        match expected {
+            Some(after) => {
+                assert_eq!(natural.chain.len(), 1, "{label}: the castling is applied");
+                assert_eq!(ongoing_feen(&natural), *after, "{label}");
+            }
+            None => {
+                assert!(natural.is_empty(), "{label}: an illegal Ply is skipped");
+                assert_eq!(ongoing_feen(&natural), *position, "{label}");
+            }
+        }
     }
 }
 
 #[test]
 fn cross_variant_capture_feeds_the_ogi_hand_and_the_drop_is_played() {
-    // ōgi (first) versus chess (second), from the published ōgi/chess start:
+    // ōgi (first) versus chess (second), from the pairing's initial position:
     //
-    //   1. F d2-d4   d7-d5      the two foot soldiers meet
-    //   2. F d4xd5              an ŌGI capturer converts the chess Pawn to its
-    //                           OWN case: first's hand gains a droppable Fu
+    //   1. F d3-d4   d7-d5      the two foot soldiers meet
+    //   2. F d4xd5              a Fu takes straight ahead, and an ŌGI capturer
+    //                           turns the chess Pawn into a piece of its OWN
+    //                           case: first's hand gains a droppable Fu
     //   2. …  Q d8xd5           a CHESS capturer keeps the Fu's original case:
     //                           second's hand gains an inert, first-cased token
-    //   3. F*d3                 first drops the Fu it converted — the drop
-    //                           mechanic belongs to the ōgi side alone, whatever
-    //                           the opponent's variant
+    //   3. F*d3                 first drops the Fu it gained, on the file its
+    //                           own Fu has left — the drop belongs to the ōgi
+    //                           side, whatever the opponent's variant
     let session = Session::new(
-        "-rnbqk^bn-r/+p+p+p+p+p+p+p+p/8/8/8/8/+F+F+F+F+F+F+F+F/-RNBIK^BN-R / J/w",
+        "-rnbqk^bn-r/+p+p+p+p+p+p+p+p/8/8/8/FFFFFFFF/1B4R1/LNS+GK^SNL / J/w",
         &[
-            r#"["d2","d4",null]"#,
+            r#"["d3","d4",null]"#,
             r#"["d7","d5",null]"#,
             r#"["d4","d5",null]"#,
             r#"["d8","d5",null]"#,
@@ -577,7 +626,7 @@ fn cross_variant_capture_feeds_the_ogi_hand_and_the_drop_is_played() {
     // second holds the single first-cased token it can never play.
     assert_eq!(
         ongoing_feen(&natural),
-        "-rnb1k^bn-r/+p+p+p1+p+p+p+p/8/3q4/8/3F4/+F+F+F1+F+F+F+F/-RNBIK^BN-R /F w/J"
+        "-rnb1k^bn-r/+p+p+p1+p+p+p+p/8/3q4/8/FFFFFFFF/1B4R1/LNS+GK^SNL /F w/J"
     );
 
     // Still ongoing at the cutoff, both clocks healthy: the invocation resolves
@@ -588,19 +637,68 @@ fn cross_variant_capture_feeds_the_ogi_hand_and_the_drop_is_played() {
 }
 
 #[test]
+fn the_cannon_changes_camp_twice_and_both_players_drop() {
+    // ōgi (first) versus xiongqi (second), from the pairing's initial
+    // position — the one pairing in which a captured piece changes camp and
+    // keeps its style (*Kernel — Sanki* §I.6):
+    //
+    //   1. F c3-c4   C b7-b4    the Cannon comes down its open file
+    //   2. F b3xb4              the Fu takes it: a PRISONER (F') in first's hand
+    //   2. …  S h6-h5
+    //   3. F'*a5                first drops the Prisoner before a Soldier
+    //   3. …  S a6xa5           the Soldier takes it: a CANNON again, in
+    //                           second's hand and in second's own case
+    //   4. F h3-h4   C*e5+      second drops the Cannon, with check over the
+    //                           Fu on e3
+    //
+    // Each drop is hand availability read on the position the chain has
+    // reached: the two names, `prisoner` and `cannon`, are one piece.
+    let session = Session::new(
+        "rhbek^bhr/1c4c1/s1ssss1s/8/8/FFFFFFFF/1B4R1/LNS+GK^SNL / J/c",
+        &[
+            r#"["c3","c4",null]"#,
+            r#"["b7","b4",null]"#,
+            r#"["b3","b4",null]"#,
+            r#"["h6","h5",null]"#,
+            r#"[null,"a5","prisoner"]"#,
+            r#"["a6","a5",null]"#,
+            r#"["h3","h4",null]"#,
+            r#"[null,"e5","cannon"]"#,
+        ],
+    );
+    let natural = session.replay();
+    assert_eq!(natural.chain.len(), 8, "both drops must join the chain");
+    assert_eq!(termination(&natural), None);
+    assert_eq!(
+        ongoing_feen(&natural),
+        "rhbek^bhr/6c1/2ssss2/s3c2s/1FF4F/F2FFFF1/1B4R1/LNS+G-K^SNL / J/c"
+    );
+
+    // A name is dropped from the hand that holds it: before the capture the
+    // ōgi hand holds no Prisoner, and the Ply is skipped.
+    let early = Session::new(
+        "rhbek^bhr/1c4c1/s1ssss1s/8/8/FFFFFFFF/1B4R1/LNS+GK^SNL / J/c",
+        &[r#"[null,"a5","prisoner"]"#],
+    );
+    assert!(early.replay().is_empty());
+}
+
+#[test]
 fn cross_variant_uchifuzume_is_skipped_never_a_loss() {
     // ōgi (first) versus chess (second): first's only published half-move is a
-    // Fu drop that would mate the CHESS King. Uchifuzume is a rule of the
-    // dropper's variant, not the mated side's, so the drop is illegal here just
-    // as it is against an ōgi King. An illegal candidate is skipped, never
-    // sanctioned (Statuses — Sanki §Verdict resolution: there is no
-    // `illegalmove`), so the slot stays unfilled and the chain is empty.
-    let session = Session::new("7k^/8/5N2/8/8/8/8/4K^1R1 F/ J/w", &[r#"[null,"h7","fu"]"#]);
+    // Fu drop that would mate the CHESS King — the Knight holds g8, the Free
+    // Gold g7 and the Fu itself. Uchifuzume is a rule of the dropper's variant,
+    // not the mated side's, so the drop is illegal here just as it is against
+    // an ōgi King. An illegal candidate is skipped, never sanctioned
+    // (Statuses — Sanki §Verdict resolution: there is no `illegalmove`), so
+    // the slot stays unfilled and the chain is empty.
+    let position = "7k^/+p7/5N+G1/8/8/8/8/4K^3 F/ J/w";
+    let session = Session::new(position, &[r#"[null,"h7","fu"]"#]);
     let natural = session.replay();
     assert!(natural.is_empty());
     assert_eq!(natural.next_half_move(), 1);
     assert_eq!(termination(&natural), None);
-    assert_eq!(ongoing_feen(&natural), "7k^/8/5N2/8/8/8/8/4K^1R1 F/ J/w");
+    assert_eq!(ongoing_feen(&natural), position);
 
     // The illegal drop costs first nothing: it is second's invocation that
     // resolves, as a residual resignation against second.
@@ -609,12 +707,12 @@ fn cross_variant_uchifuzume_is_skipped_never_a_loss() {
     assert_eq!(result.outcome(), Outcome3::FirstWins);
 }
 
-/// Seven half-moves from the published xiongqi/chess start: the Soldier walks
-/// `a2-a4-a5-a6`, crossing the river, and answers `b7-b5` with `a6xb6` — the
-/// **sideways** en passant only a Soldier past the river has. The captured Pawn
-/// keeps its own (second) case in first's inert tray.
+/// Seven half-moves from the xiongqi/chess initial position: the Soldier walks
+/// `a3-a4-a5-a6`, crossing its river on a5, and answers `b7-b5` with `a6xb6` —
+/// the **sideways** en passant only a Soldier past the river has. The captured
+/// Pawn keeps its own (second) case in first's inert tray.
 const SIDEWAYS_EN_PASSANT_LINE: [&str; 7] = [
-    r#"["a2","a4",null]"#,
+    r#"["a3","a4",null]"#,
     r#"["g8","f6",null]"#,
     r#"["a4","a5",null]"#,
     r#"["f6","g8",null]"#,
@@ -626,7 +724,7 @@ const SIDEWAYS_EN_PASSANT_LINE: [&str; 7] = [
 #[test]
 fn xiongqi_sideways_en_passant_is_played_in_a_cross_variant_session() {
     let session = Session::new(
-        "-rnbqk^bn-r/+p+p+p+p+p+p+p+p/8/8/8/8/+S+S+S+S+S+S+S+S/-RNBEG^BN-R / C/w",
+        "-rnbqk^bn-r/+p+p+p+p+p+p+p+p/8/8/8/S1SSSS1S/1C4C1/RHBEK^BHR / C/w",
         &SIDEWAYS_EN_PASSANT_LINE,
     );
     let natural = session.replay();
@@ -636,19 +734,20 @@ fn xiongqi_sideways_en_passant_is_played_in_a_cross_variant_session() {
         "the sideways en-passant capture must be selected and applied"
     );
     assert_eq!(termination(&natural), None);
-    // b5 is empty and the Soldier stands on b6: the victim was taken on the
-    // square it had skipped past, and it sits in first's hand still cased as
-    // second — a xiongqi capturer keeps the original case.
+    // b5 is empty and the Soldier stands on b6, past its river (`+S`): the
+    // victim was taken on the square it had skipped past, and it sits in
+    // first's hand still cased as second — a xiongqi capturer keeps the
+    // original case.
     assert_eq!(
         ongoing_feen(&natural),
-        "-rnbqk^bn-r/+p1+p+p+p+p+p+p/1S6/8/8/8/1+S+S+S+S+S+S+S/-RNBEG^BN-R p/ w/C"
+        "-rnbqk^bn-r/+p1+p+p+p+p+p+p/1+S6/8/8/2SSSS1S/1C4C1/RHBEK^BHR p/ w/C"
     );
 
     // The ōgi mirror of the same opening: an ōgi Fu on a6 has no en passant at
     // all (neither sideways nor diagonally), so the seventh half-move is
     // illegal, is skipped, and the chain stops one short.
     let mirrored = Session::new(
-        "-rnbqk^bn-r/+p+p+p+p+p+p+p+p/8/8/8/8/+F+F+F+F+F+F+F+F/-RNBIK^BN-R / J/w",
+        "-rnbqk^bn-r/+p+p+p+p+p+p+p+p/8/8/8/FFFFFFFF/1B4R1/LNS+GK^SNL / J/w",
         &SIDEWAYS_EN_PASSANT_LINE,
     );
     let natural = mirrored.replay();

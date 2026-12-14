@@ -4,6 +4,79 @@ All notable changes to this crate are documented in this file. The format is
 based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this
 crate adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+The session kernel of **`sashite.sanki.kernel/2`** (*Kernel — Sanki*, Part II,
+over the position kernel `sashite-sanki-engine` implements since its own
+steps 1 to 6). **No line of the replay changes**: Part II of the kernel is
+that of `kernel/1`, and this crate reads no rule of an army — it asks the
+engine. What changes is everything that showed an army: the corpus, the
+tests, and the engine this crate is built on.
+
+### Changed
+
+- **Built on the engine of `kernel/2`.** The dependency is the engine's
+  working tree (`path = "../sashite-sanki-engine.rs"`), that engine being
+  unreleased; it names a version when the engine has one, and until then
+  this crate cannot be published — by construction, `cargo publish` refusing
+  a path without a version — and `cargo deny check bans` reports the path as
+  a wildcard dependency (`wildcards = "deny"`). The engine's types are part
+  of this crate's public API, so the release that follows is a breaking one.
+- **`scenarios.json` is version 11** (57 vectors), byte-identical to the
+  shared corpus (`web-specs.md/nostr/conformance/`). The twelve vectors that
+  stood on the ōgi and the xiongqi of `kernel/1` are written again on the
+  armies of `kernel/2`, each under its id and with its point: the Tokin that
+  does not reset the move-limit counter (`+F`); the inert tray a chess
+  capturer keeps, and the mate it must not parry — now a mate given along a
+  rank with an empty square between, where a tray read as the mated side's
+  reserve would interpose —, as a played line and as a premove; the mate by
+  the ōgi side; the capture that feeds the ōgi hand and the drop that
+  follows; the uchifuzume drop that is skipped; a mate from the initial
+  position in each of the four pairings with xiongqi; the Soldier's sideways
+  en passant on a chess Pawn. One vector is added,
+  `scenario.ogi-xiongqi-the-cannon-changes-camp-twice`: the one pairing in
+  which both players drop, the Cannon taken, dropped a Prisoner, taken back
+  and dropped a Cannon within one chain. The 44 other vectors are unchanged.
+- **`scenario_conformance` reports every divergence**, not the first alone:
+  a rule system that moves under the corpus shows at once which vectors it
+  leaves standing.
+- **The tests stand on positions of `kernel/2`.** Of the 155 positions the
+  crate's tests and documentation wrote, 88 showed a token the armies no
+  longer list (the Princess, the Tokin `T`, the General, a castling marker on
+  an ōgi or a xiongqi Rook). `natural_state`'s table of the agreement between
+  the legality probe and `kernel::step` keeps its chess cases and takes its
+  72 others from the legality corpus (category A, version 4), named by their
+  ids; its exhaustive sweep runs the three vocabularies of `kernel/2` over
+  the nine initial positions and ten midgames (1 047 283 contents);
+  `tests/cross_variant.rs` is written again — the nine pairings end to end
+  from their initial positions, the inert tray, castling as chess's alone and
+  the face that forbids it, the Cannon that changes camp twice, uchifuzume,
+  the sideways en passant.
+
+### Added
+
+- `the_pairing_starts_are_the_rule_systems`: the nine initial positions the
+  tests start from are the engine's (`rules::initial_feen`).
+- `scenario_positions_show_the_armies_of_the_rule_system`: every founding
+  position of the scenario corpus is held to the engine's tables — each
+  token, its markers read with it, one royal a side. `Position::parse` reads
+  a FEEN, not an army: the positions of `kernel/1` parsed, and a vector
+  standing on one failed, or passed, for reasons foreign to what it pins.
+  The conformance tests also check the version of each file (`selection.json`
+  3, `scenarios.json` 11).
+
+### Notes
+
+- Every ply of the thirteen scenario chains written here, and of the lines
+  `tests/cross_variant.rs` plays, was judged by a witness that is not the
+  engine — legality, resulting position, status, irreversible bit — as the
+  vectors of the legality corpus are; the founding positions pass the gate
+  that corpus is generated through.
+- The wider search behind the exhaustive sweep was run again on the armies of
+  `kernel/2`: 12 000 positions of capture-biased random self-play across the
+  nine pairings, every well-formed content put to `validate` and to `step` —
+  no divergence.
+
 ## [0.15.0] — 2026-09-05
 
 ### Changed
